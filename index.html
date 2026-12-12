@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ridgeline Command</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+<header><h1>Ridgeline Command</h1><p>Turn-based army tactics. Move every unit, fight at close range, and take all four battlefields.</p></header>
+
+<main class="game">
+  <div class="board">
+    <canvas id="c" width="768" height="528" tabindex="0" aria-label="Battle map. Click a unit of yours, then a blue square to move, then a red enemy to fire."></canvas>
+    <div class="ban" id="ban"></div>
+    <div class="ov" id="ov"><div><h3 id="ovT"></h3><p id="ovP"></p><div class="row" id="ovBtns"></div></div></div>
+  </div>
+  <aside class="panel">
+    <div class="box">
+      <h3>Battle</h3>
+      <div class="lv" id="lv"></div>
+      <div style="margin-top:8px"><select id="mode" aria-label="Opponent"><option value="ai">Opponent: computer</option><option value="2p">Opponent: friend, same screen</option></select></div>
+    </div>
+    <div class="box">
+      <div class="turn"><span class="chip" id="chip"></span><span id="turnT"></span></div>
+      <div class="count" id="count"></div>
+    </div>
+    <div class="box" id="infoBox"><h3>Selected</h3><div id="info"><p class="hint">Click one of your units to see where it can go.</p></div></div>
+    <div class="row"><button id="next">Next unit <kbd>N</kbd></button><button id="wait">Hold <kbd>Space</kbd></button></div>
+    <button class="big" id="end">End turn</button>
+    <div class="box"><h3>Battle log</h3><ol class="log" id="log"></ol></div>
+    <div class="row"><button id="snd">Sound: on</button><button id="restart">Restart battle</button></div>
+  </aside>
+</main>
+
+<section class="man">
+  <h2>Field manual</h2>
+  <div class="units" id="cards"></div>
+  <div class="cols">
+    <div class="box">
+      <h3>Damage per hit</h3>
+      <div class="scroll"><table id="dmg"></table></div>
+      <p class="hint" style="margin-top:8px">Rows shoot at columns. A dash means that unit's weapons can't reach the target.</p>
+    </div>
+    <div class="box">
+      <h3>Squares a unit can cross in one turn</h3>
+      <div class="scroll"><table id="terr"></table></div>
+      <p class="hint" style="margin-top:8px">Mixed routes cost in between. Units may pass through friends but never through enemies. Aircraft ignore terrain.</p>
+    </div>
+    <div class="box">
+      <h3>How a turn works</h3>
+      <ol class="how">
+        <li>Click a unit. Blue squares show where it can go, red rings show enemies it can reach and hurt.</li>
+        <li>Click a blue square to move, or click a red enemy to move next to it and fire in one go.</li>
+        <li>After moving, click a red enemy to fire, or press Hold. <kbd>Esc</kbd> takes back a move before firing.</li>
+        <li>Every hit takes a fixed amount off the target's health. How much depends on who shoots whom (see Damage per hit). A hurt unit still hits for its full damage.</li>
+        <li>The defender fires back if it survives and its weapons can hit the attacker. Destroy every enemy unit to win the battle.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<script type="module" src="/src/ui/main.ts"></script>
+</body>
+</html>

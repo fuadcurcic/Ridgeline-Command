@@ -1,0 +1,12 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Run game (dev server)", "type": "npm", "script": "dev", "isBackground": true,
+      "problemMatcher": { "owner": "vite", "pattern": { "regexp": "^x" },
+        "background": { "activeBegins": true, "beginsPattern": "VITE", "endsPattern": "Local:" } } },
+    { "label": "Run tests", "type": "npm", "script": "test", "group": { "kind": "test", "isDefault": true } },
+    { "label": "Simulate battles", "type": "npm", "script": "sim", "problemMatcher": [] },
+    { "label": "Matchup table", "type": "npm", "script": "matchups", "problemMatcher": [] },
+    { "label": "Build", "type": "npm", "script": "build", "group": { "kind": "build", "isDefault": true }, "problemMatcher": ["$tsc"] }
+  ]
+}
