@@ -8,19 +8,27 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system
 header{max-width:1240px;margin:auto;padding:16px 16px 10px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
 h1{font:400 clamp(30px,4.4vw,46px)/1.05 "Black Ops One",Impact,sans-serif;margin:0;color:var(--kh)}
 header p{margin:0;color:var(--dim)}
+header a.by{color:var(--kh);font-weight:600;text-decoration:none;margin-left:auto}
+header a.by:hover{text-decoration:underline}
 h2{font:400 26px/1.1 "Black Ops One",Impact,sans-serif;color:var(--kh);margin:0 0 12px}
 .game{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;max-width:1240px;margin:auto;padding:0 16px}
 @media(max-width:920px){.game{grid-template-columns:minmax(0,1fr)}}
 .board{position:relative;background:var(--case);border:2px solid var(--edge);border-radius:12px;padding:10px;align-self:start}
-canvas#c{display:block;width:100%;aspect-ratio:768/528;border-radius:6px;cursor:pointer;touch-action:manipulation}
+/* The map is 20 x 17 squares; the board shows 16 x 11 at a time and scrolls with no scrollbars (VIEW_W and VIEW_H in
+   main.ts set these sizes; the values here are for the first paint). */
+.scroller{overflow:hidden;aspect-ratio:16/11;border-radius:6px}
+canvas#c{display:block;width:125%;height:auto;cursor:pointer;touch-action:manipulation}
+.mini{display:block;width:100%;max-width:180px;height:auto;margin:0 auto 10px;border:2px solid #000b;border-radius:6px;background:#000;cursor:pointer;touch-action:none}
 canvas#c:focus-visible{outline:3px solid var(--kh);outline-offset:2px}
 .ban{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font:400 clamp(22px,4vw,40px)/1 "Black Ops One",sans-serif;padding:14px 28px;border-radius:8px;background:#141a10e6;pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}
 .ban.on{opacity:1}
 .ov{position:absolute;inset:10px;display:none;place-items:center;background:#10140ccc;border-radius:6px}
 .ov.on{display:grid}
-.ov>div{background:var(--case);border:2px solid var(--edge);border-radius:10px;padding:22px 26px;text-align:center;max-width:420px}
+.ov>div{background:var(--case);border:2px solid var(--edge);border-radius:10px;padding:22px 26px;text-align:center;max-width:420px;max-height:100%;overflow:auto}
 .ov h3{font:400 34px/1.1 "Black Ops One",sans-serif;margin:0 0 8px}
 .ov p{margin:0 0 16px;color:var(--dim)}
+.ov .row.stack{flex-direction:column}
+.ov button small{display:block;font-weight:400;font-size:13px;color:var(--dim);margin-top:3px}
 .panel{display:grid;gap:12px;align-content:start}
 .box{background:var(--case);border:2px solid var(--edge);border-radius:12px;padding:12px 14px}
 .box h3{margin:0 0 8px;font:700 13px/1.2 Barlow,sans-serif;color:var(--dim)}
@@ -28,6 +36,8 @@ canvas#c:focus-visible{outline:3px solid var(--kh);outline-offset:2px}
 button,select{font:600 15px/1.1 Barlow,sans-serif;color:var(--ink);background:#3a4430;border:1px solid #55624a;border-radius:8px;min-height:44px;padding:8px 10px;cursor:pointer}
 button:hover{background:#465239}
 button:focus-visible,select:focus-visible{outline:3px solid var(--kh);outline-offset:1px}
+button.quiet{background:transparent;color:var(--dim)}
+button.quiet:hover{background:#3a4430;color:var(--ink)}
 button.cur{background:var(--kh);color:#1d2214;border-color:var(--kh)}
 button.big{font:400 20px/1 "Black Ops One",sans-serif;background:#7a3a1c;border-color:#a8552e;width:100%;min-height:52px}
 button.big:hover{background:#8f4422}
@@ -59,13 +69,16 @@ section.man{max-width:1240px;margin:28px auto 36px;padding:0 16px}
 .bar{display:grid;grid-template-columns:60px minmax(0,1fr) 34px;gap:8px;align-items:center;font-size:14px;color:var(--dim)}
 .bar div{height:10px;background:#0004;border-radius:5px;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:5px}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px;margin-top:24px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:16px;margin-top:24px}
 .scroll{overflow-x:auto}
+.cols .wide{grid-column:1/-1}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{padding:7px 8px;text-align:center;border-bottom:1px solid var(--edge)}
 th:first-child,td:first-child{text-align:left}
 th{color:var(--dim);font-weight:600}
 td.no{color:#8a8a78}
+.dev p{margin:0}
+.dev .devname{font:400 28px/1.2 "Black Ops One",Impact,sans-serif;color:var(--kh);margin-bottom:4px}
 ol.how{margin:0;padding-left:20px;display:grid;gap:6px}
 kbd{font:600 13px/1 Barlow,sans-serif;background:#3a4430;border:1px solid #55624a;border-bottom-width:3px;border-radius:5px;padding:3px 6px}
 @media(prefers-reduced-motion:reduce){.ban{transition:none}}

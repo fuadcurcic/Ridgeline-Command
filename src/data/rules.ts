@@ -43,6 +43,19 @@ export const UNITS: Record<UnitType, UnitStats> = {
 
 export const UNIT_ORDER: UnitType[] = ['rifle', 'rocket', 'car', 'tank', 'fighter', 'bomber'];
 
+/** Difficulty against the computer. It scales every hit the computer's units deal (attacking and firing back). */
+export type Difficulty = 'easy' | 'moderate' | 'hard';
+export interface DifficultyInfo { name: string; enemyDamage: number; blurb: string }
+export const DIFFICULTY: Record<Difficulty, DifficultyInfo> = {
+  easy: { name: 'Easy', enemyDamage: 0.5, blurb: 'Enemy hits do half damage.' },
+  moderate: { name: 'Moderate', enemyDamage: 0.75, blurb: 'Enemy hits do three quarters of their damage.' },
+  hard: { name: 'Hard', enemyDamage: 1, blurb: 'Enemy hits do full damage.' },
+};
+export const DIFFICULTY_ORDER: Difficulty[] = ['easy', 'moderate', 'hard'];
+
+/** Turns in a row an infantry unit (rifle squad or rocket team) must end on the enemy headquarters to capture it. Capturing wins the battle. */
+export const CAPTURE_TURNS = 3;
+
 /**
  * Health one hit takes off the target: DAMAGE[shooter][target]. 0 = cannot hit it.
  * Always the same number: terrain and the shooter's own health make no difference.

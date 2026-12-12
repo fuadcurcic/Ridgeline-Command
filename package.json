@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Turn-based army tactics game for the browser",
+  "author": "3boys&dad",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

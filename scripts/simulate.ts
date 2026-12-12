@@ -1,13 +1,18 @@
 // Plays every level computer-vs-computer and reports who wins, so you can check balance.
-// Usage: npm run sim            (all levels)
-//        npm run sim -- 2       (only level 2)
+// Usage: npm run sim             (all levels, details for hard)
+//        npm run sim -- 2        (only level 2)
+//        npm run sim -- easy     (details for easy; also works with moderate)
+//        npm run sim -- 2 easy   (both)
+// The summary at the end always covers all three difficulties.
 import { LEVELS } from '../src/data/levels';
-import { UNITS } from '../src/data/rules';
+import { DIFFICULTY, DIFFICULTY_ORDER, UNITS, type Difficulty } from '../src/data/rules';
 import { Battle } from '../src/engine/battle';
 import { DEFAULT_AI, playTurn, type AiTuning } from '../src/engine/ai';
 
 const MAX_ROUNDS = 40;
-const only = Number(process.argv[2]) || 0;
+const args = process.argv.slice(2);
+const only = Number(args.find(a => /^\d+$/.test(a))) || 0;
+const shown = (args.find(a => a in DIFFICULTY) ?? 'hard') as Difficulty;
 
 /** Slightly different AI personalities, so each battle is played several ways. */
 const styles: Record<string, AiTuning> = {
@@ -16,26 +21,37 @@ const styles: Record<string, AiTuning> = {
   careful: { ...DEFAULT_AI, caution: 1.3 },
 };
 
-const rows: Record<string, string | number>[] = [];
-LEVELS.forEach((level, i) => {
-  if (only && only !== i + 1) return;
-  for (const [blue, blueAi] of Object.entries(styles)) for (const [red, redAi] of Object.entries(styles)) {
-    const b = new Battle(level);
-    while (b.winner() === null && b.round <= MAX_ROUNDS) playTurn(b, b.turn === 0 ? blueAi : redAi);
-    const w = b.winner();
-    rows.push({
-      level: `${i + 1}. ${level.name}`, you: blue, enemy: red,
-      winner: w === 0 ? 'you' : w === 1 ? 'enemy' : 'draw',
-      rounds: Math.min(b.round, MAX_ROUNDS),
-      survivors: b.units.map(u => `${u.team ? 'E' : 'Y'}:${UNITS[u.type].name}(${u.hp}/${UNITS[u.type].health})`).join(' '),
-    });
-  }
-});
-console.table(rows);
+type Row = { level: string; you: string; enemy: string; winner: string; rounds: number; survivors: string };
+function play(difficulty: Difficulty): Row[] {
+  const rows: Row[] = [];
+  LEVELS.forEach((level, i) => {
+    if (only && only !== i + 1) return;
+    for (const [blue, blueAi] of Object.entries(styles)) for (const [red, redAi] of Object.entries(styles)) {
+      const b = new Battle(level, difficulty);
+      while (b.winner() === null && b.round <= MAX_ROUNDS) playTurn(b, b.turn === 0 ? blueAi : redAi);
+      const w = b.winner();
+      rows.push({
+        level: `${i + 1}. ${level.name}`, you: blue, enemy: red,
+        winner: (w === 0 ? 'you' : w === 1 ? 'enemy' : 'draw') + (b.lost !== null ? ' (HQ)' : ''), // (HQ): won by capturing the headquarters
+        rounds: Math.min(b.round, MAX_ROUNDS),
+        survivors: b.units.map(u => `${u.team ? 'E' : 'Y'}:${UNITS[u.type].name}(${u.hp}/${UNITS[u.type].health})`).join(' '),
+      });
+    }
+  });
+  return rows;
+}
 
+const results = Object.fromEntries(DIFFICULTY_ORDER.map(d => [d, play(d)])) as Record<Difficulty, Row[]>;
+console.log(`Details on ${DIFFICULTY[shown].name}:`);
+console.table(results[shown]);
+
+console.log('Player side wins, computer vs computer:');
 for (const [i, level] of LEVELS.entries()) {
-  const r = rows.filter(x => x.level === `${i + 1}. ${level.name}`);
-  if (!r.length) continue;
-  const wins = r.filter(x => x.winner === 'you').length;
-  console.log(`${level.name}: player side wins ${wins}/${r.length} computer-vs-computer games`);
+  const name = `${i + 1}. ${level.name}`;
+  if (!results.hard.some(r => r.level === name)) continue;
+  const parts = DIFFICULTY_ORDER.map(d => {
+    const r = results[d].filter(x => x.level === name);
+    return `${DIFFICULTY[d].name} ${r.filter(x => x.winner.startsWith('you')).length}/${r.length}`;
+  });
+  console.log(`  ${level.name}: ${parts.join(' · ')}`);
 }

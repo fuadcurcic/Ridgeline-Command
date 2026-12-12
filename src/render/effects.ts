@@ -37,10 +37,11 @@ export class Effects {
   }
 }
 
-export function label(g: Ctx, text: string, x: number, y: number, maxW: number) {
+/** A text tag centred on x, kept between `left` and `right` (the part of the map in view). */
+export function label(g: Ctx, text: string, x: number, y: number, left: number, right: number) {
   g.font = '700 14px Barlow,sans-serif';
   const w = g.measureText(text).width + 14;
-  const tx = Math.max(2, Math.min(maxW - w - 2, x - w / 2));
+  const tx = Math.max(left + 2, Math.min(right - w - 2, x - w / 2));
   roundRect(g, tx, y, w, 22, 5, '#111d');
   g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(text, tx + 7, y + 16);
 }
