@@ -10,34 +10,37 @@
 <link rel="stylesheet" href="/src/styles.css">
 </head>
 <body>
-<header><h1>Ridgeline Command</h1><p>Turn-based army tactics. Move every unit, fight at close range, and take all four battlefields.</p><a class="by" href="#about">by 3boys&amp;dad</a></header>
+<header><h1>Ridgeline Command</h1><p>Turn-based army tactics. Move every unit, fight at close range, and take every battlefield.</p><a class="by" href="#about">by 3boys&amp;dad</a></header>
 
 <main class="game">
   <div class="board">
-    <div class="scroller" id="scroller"><canvas id="c" width="960" height="816" tabindex="0" aria-label="Battle map, bigger than the board: move the mouse to an edge of it, or use the overview above the battle buttons, to scroll. Click a unit of yours, then a blue square to move, then a red enemy to fire."></canvas></div>
+    <div class="scroller" id="scroller"><canvas id="c" width="960" height="816" tabindex="0" aria-label="Battle map, bigger than the board: move the mouse to an edge of it, or use the overview in the side panel, to scroll. Click a unit of yours, then a blue square to move, then a red enemy to fire. Right-click a unit of yours to repair it."></canvas></div>
     <div class="ban" id="ban"></div>
+    <div class="menu" id="menu" role="dialog" aria-label="Repair" hidden></div>
     <div class="ov" id="ov"><div><h3 id="ovT"></h3><p id="ovP"></p><div class="row" id="ovBtns"></div></div></div>
   </div>
   <aside class="panel">
+    <div class="box orders">
+      <div class="turn"><span class="chip" id="chip"></span><span id="turnT"></span></div>
+      <div class="count" id="count"></div>
+      <button class="big" id="end">End turn <kbd>E</kbd></button>
+      <div class="row"><button id="next">Next unit <kbd>N</kbd></button><button id="wait">Hold <kbd>Space</kbd></button></div>
+      <canvas class="mini" id="mini" aria-label="Overview of the whole battlefield. Click or drag to move the board there."></canvas>
+    </div>
+    <div class="box" id="infoBox"><h3>Selected</h3><div id="info"><p class="hint">Click one of your units to see where it can go.</p></div></div>
+    <div class="row"><button id="snd">Sound: on</button><button id="restart">Restart battle</button></div>
+    <button class="quiet" id="clear">Clear saved progress</button>
+  </aside>
+  <div class="below" id="below">
     <div class="box">
       <h3>Battle</h3>
-      <canvas class="mini" id="mini" aria-label="Overview of the whole battlefield. Click or drag to move the board there."></canvas>
-      <div class="lv" id="lv"></div>
+      <select id="lv" aria-label="Battlefield"></select>
       <div style="margin-top:8px"><select id="mode" aria-label="Opponent"><option value="ai">Opponent: computer</option><option value="2p">Opponent: friend, same screen</option></select></div>
       <div style="margin-top:8px"><select id="diff" aria-label="Difficulty"></select></div>
       <p class="hint" id="prog" style="margin-top:8px"></p>
     </div>
-    <div class="box">
-      <div class="turn"><span class="chip" id="chip"></span><span id="turnT"></span></div>
-      <div class="count" id="count"></div>
-    </div>
-    <div class="box" id="infoBox"><h3>Selected</h3><div id="info"><p class="hint">Click one of your units to see where it can go.</p></div></div>
-    <div class="row"><button id="next">Next unit <kbd>N</kbd></button><button id="wait">Hold <kbd>Space</kbd></button></div>
-    <button class="big" id="end">End turn</button>
-    <div class="box"><h3>Battle log</h3><ol class="log" id="log"></ol></div>
-    <div class="row"><button id="snd">Sound: on</button><button id="restart">Restart battle</button></div>
-    <button class="quiet" id="clear">Clear saved progress</button>
-  </aside>
+    <div class="box logbox"><h3>Battle log</h3><ol class="log" id="log"></ol></div>
+  </div>
 </main>
 
 <section class="man">
@@ -57,13 +60,19 @@
     <div class="box">
       <h3>How a turn works</h3>
       <ol class="how">
-        <li>The battlefield is bigger than the board. Move the mouse to any edge of the map to scroll, or click and drag on the overview of the whole battlefield, above the battle buttons. The yellow frame on it is the part the board shows.</li>
+        <li>The battlefield is bigger than the board. Move the mouse to any edge of the map to scroll, or click and drag on the overview of the whole battlefield, in the side panel under End turn. The yellow frame on it is the part the board shows.</li>
         <li>Click a unit. Blue squares show where it can go, red rings show enemies it can reach and hurt. Click it again to put it down; it keeps its turn until it moves.</li>
         <li>Click a blue square to move, or click a red enemy to move next to it and fire in one go. Point at the enemy's left, right, top or bottom edge to choose the side you attack from; the white line shows the way.</li>
-        <li>After moving, click a red enemy to fire, or press Hold. <kbd>Esc</kbd> takes back a move before firing.</li>
+        <li>After moving, click a red enemy to fire, or press Hold. Clicking another of your units also holds the one that moved, where it stands, and picks the new one. <kbd>Esc</kbd> takes back a move before firing.</li>
+        <li>Hold (<kbd>Space</kbd>) ends the selected unit's turn where it stands, without firing. Use it after a move when there is nothing to shoot, or before moving to leave a unit where it is. Next unit (<kbd>N</kbd>) picks your next unit that still has its turn. When all your units are done, your turn ends by itself, unless you can still afford a new unit: then press End turn (<kbd>E</kbd>), at the top of the side panel.</li>
+        <li>Each side gets <span id="income">$50</span> after every round, from round 2 on, plus <span id="oilIncome">$30</span> for each oil rig it owns (see below). To spend it, click your factory, the building with a chimney next to your headquarters, and pick a unit: a rifle squad costs <span id="riflePrice">$50</span>, a battle tank <span id="tankPrice">$200</span> (the field manual lists every price). The new unit appears on the factory and can move from your next turn. A factory builds nothing while a unit stands on it, so move new units off, and keep enemies off yours.</li>
+        <li>Oil rigs stand on land (a pumpjack) and at sea (a platform on legs). Each one flies its owner's flag, blue or red, or a white flag if nobody owns it yet, and earns its owner <span id="oilIncome2">$30</span> after every round. To take one, end <span id="rigTurns">2</span> turns in a row on it with any unit but an aircraft: a ground unit on land, a boat at sea. A dashed ring and dots show how far the capture has got. Moving off, or being destroyed, stops it. You can take the enemy's rigs, and it can take yours. The side panel shows each side's funds and what it gets every round.</li>
+        <li>A hurt unit can be repaired with your funds: right-click it (or select it and press <kbd>R</kbd>) and choose a half or a full repair. A full repair always costs less than a new unit, at most <span id="repairShare">half</span> its price: a battle tank that has lost 60 health is fully repaired for <span id="repairEg">$60</span>. The repair is the unit's turn. It can move first, say out of danger, but it cannot fire afterwards.</li>
         <li>Every hit takes a fixed amount off the target's health. How much depends on who shoots whom (see Damage per hit). A hurt unit still hits for its full damage.</li>
-        <li>The defender fires back if it survives and its weapons can hit the attacker.</li>
-        <li>Each side has a headquarters: the little fort flying its flag. A rifle squad or rocket team that ends 3 turns in a row on the enemy's headquarters captures it. Win by capturing theirs or by destroying every enemy unit. Any of your units standing on your own headquarters keeps enemy infantry off it.</li>
+        <li>The defender fires back if it survives and its weapons can hit the attacker, unless either of them is rocket artillery or a missile boat.</li>
+        <li>Rocket artillery fires from 2 to 6 squares away, counted like moves, so nothing fires back at it. Select it to see its range in red, and the enemies it can hit ringed. It fires only from where it starts its turn: it can move or fire, not both. It cannot hit aircraft or a unit right next to it, and one hit from a tank, scout car or aircraft destroys it, so keep it behind your lines. Click an enemy's rocket artillery to see where it can hit.</li>
+        <li>Boats sail on open water only, never onto land or under a bridge. A factory with water right next to it builds boats as well as land units and aircraft: a new boat goes on a free water square beside the factory. Gunboats fire at whatever is next to them, other boats or units on the shore. Missile boats fire from 2 to 6 squares away, at sea or ashore, like rocket artillery: they can move or fire, not both, and nothing fires back. Flak boats are anti-aircraft ships: two hits bring down any fighter or bomber, but they are weak against everything else.</li>
+        <li>Each side has a headquarters: the building with a star, flying its side's flag. A rifle squad or rocket team that ends 3 turns in a row on the enemy's headquarters captures it. Win by capturing theirs or by destroying every enemy unit. Any of your units standing on your own headquarters keeps enemy infantry off it.</li>
       </ol>
     </div>
   </div>

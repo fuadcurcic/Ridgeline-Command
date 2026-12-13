@@ -11,14 +11,19 @@ header p{margin:0;color:var(--dim)}
 header a.by{color:var(--kh);font-weight:600;text-decoration:none;margin-left:auto}
 header a.by:hover{text-decoration:underline}
 h2{font:400 26px/1.1 "Black Ops One",Impact,sans-serif;color:var(--kh);margin:0 0 12px}
-.game{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;max-width:1240px;margin:auto;padding:0 16px}
-@media(max-width:920px){.game{grid-template-columns:minmax(0,1fr)}}
-.board{position:relative;background:var(--case);border:2px solid var(--edge);border-radius:12px;padding:10px;align-self:start}
+/* Board, with the battle settings and log under it; the side panel beside both. The panel's Selected box and the battle
+   log stretch, so the two columns end level and the field manual follows straight after. */
+.game{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto 1fr;grid-template-areas:"board panel" "below panel";gap:16px;max-width:1240px;margin:auto;padding:0 16px}
+@media(max-width:920px){.game{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"board" "panel" "below"}}
+.below{grid-area:below;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px}
+@media(max-width:640px){.below{grid-template-columns:minmax(0,1fr)}}
+.logbox{display:flex;flex-direction:column}
+.board{grid-area:board;position:relative;background:var(--case);border:2px solid var(--edge);border-radius:12px;padding:10px;align-self:start}
 /* The map is 20 x 17 squares; the board shows 16 x 11 at a time and scrolls with no scrollbars (VIEW_W and VIEW_H in
    main.ts set these sizes; the values here are for the first paint). */
 .scroller{overflow:hidden;aspect-ratio:16/11;border-radius:6px}
 canvas#c{display:block;width:125%;height:auto;cursor:pointer;touch-action:manipulation}
-.mini{display:block;width:100%;max-width:180px;height:auto;margin:0 auto 10px;border:2px solid #000b;border-radius:6px;background:#000;cursor:pointer;touch-action:none}
+.mini{display:block;width:100%;max-width:180px;height:auto;margin:10px auto 0;border:2px solid #000b;border-radius:6px;background:#000;cursor:pointer;touch-action:none}
 canvas#c:focus-visible{outline:3px solid var(--kh);outline-offset:2px}
 .ban{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font:400 clamp(22px,4vw,40px)/1 "Black Ops One",sans-serif;padding:14px 28px;border-radius:8px;background:#141a10e6;pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}
 .ban.on{opacity:1}
@@ -29,27 +34,48 @@ canvas#c:focus-visible{outline:3px solid var(--kh);outline-offset:2px}
 .ov p{margin:0 0 16px;color:var(--dim)}
 .ov .row.stack{flex-direction:column}
 .ov button small{display:block;font-weight:400;font-size:13px;color:var(--dim);margin-top:3px}
-.panel{display:grid;gap:12px;align-content:start}
+.ov .row.shop{display:grid;grid-template-columns:1fr 1fr}
+.ov .row.shop button{display:flex;align-items:center;gap:8px;text-align:left}
+.ov .row.shop button canvas{width:40px;height:40px;flex:none;background:#00000026;border-radius:6px}
+.ov .row.shop button:last-child{grid-column:1/-1;justify-content:center}
+/* Repair menu: opens beside the unit that was right-clicked */
+.menu{position:absolute;z-index:2;width:230px;display:grid;gap:6px;padding:10px 12px;background:var(--case);border:2px solid var(--kh);border-radius:10px;box-shadow:0 8px 24px #000b}
+.menu[hidden]{display:none}
+.menu>b{font-size:17px;line-height:1.2}
+.menu .hint{font-size:14px;line-height:1.35}
+.menu button{text-align:left}
+.menu button small{display:block;font-weight:400;font-size:13px;color:var(--dim);margin-top:3px}
+.menu button.quiet{text-align:center;min-height:36px}
+.panel{grid-area:panel;display:flex;flex-direction:column;gap:12px}
+#infoBox{flex:1 0 auto}
 .box{background:var(--case);border:2px solid var(--edge);border-radius:12px;padding:12px 14px}
 .box h3{margin:0 0 8px;font:700 13px/1.2 Barlow,sans-serif;color:var(--dim)}
-.lv{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 button,select{font:600 15px/1.1 Barlow,sans-serif;color:var(--ink);background:#3a4430;border:1px solid #55624a;border-radius:8px;min-height:44px;padding:8px 10px;cursor:pointer}
 button:hover{background:#465239}
+button:disabled{opacity:.45;cursor:not-allowed;background:#3a4430}
 button:focus-visible,select:focus-visible{outline:3px solid var(--kh);outline-offset:1px}
 button.quiet{background:transparent;color:var(--dim)}
 button.quiet:hover{background:#3a4430;color:var(--ink)}
 button.cur{background:var(--kh);color:#1d2214;border-color:var(--kh)}
-button.big{font:400 20px/1 "Black Ops One",sans-serif;background:#7a3a1c;border-color:#a8552e;width:100%;min-height:52px}
-button.big:hover{background:#8f4422}
-button.big.glow{background:#b8501f;box-shadow:0 0 0 3px #e2d27c66}
+/* End turn: the biggest, brightest button, at the top of the side panel so it never ends up below the screen */
+button.big{font:400 22px/1 "Black Ops One",sans-serif;color:#fff;background:linear-gradient(#d4692b,#a9481b);border:2px solid #f0904f;width:100%;min-height:58px;margin:10px 0 8px;display:flex;align-items:center;justify-content:center;gap:12px;text-shadow:0 1px 1px #0008;box-shadow:0 3px 0 #5a250c}
+button.big:hover{background:linear-gradient(#e27733,#b9521f)}
+button.big:active{transform:translateY(2px);box-shadow:0 1px 0 #5a250c}
+button.big kbd{background:#0003;border-color:#fff7;color:#fff;text-shadow:none}
+button.big.glow{animation:ready 1.4s ease-in-out infinite}
+@keyframes ready{50%{box-shadow:0 3px 0 #5a250c,0 0 0 6px #e2d27caa}}
+button.big:disabled{background:#4d3b2b;border-color:#6a5240;box-shadow:none;transform:none}
 select{width:100%;font-size:16px}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
 .turn{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
 .chip{width:16px;height:16px;border-radius:4px;flex:none}
-.count{display:flex;gap:14px;color:var(--dim);font-size:15px;margin-top:4px}
+.count{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--dim);font-size:15px;margin-top:4px}.count span{white-space:nowrap}.count small{font-size:13px;opacity:.8}
 .info{display:grid;grid-template-columns:56px 1fr;gap:4px 10px;align-items:center}
 .info canvas{width:56px;height:56px;background:#00000026;border-radius:8px;grid-row:span 2}
 .info b{font-size:17px}
+.rep{display:flex;align-items:center;gap:10px;margin-top:8px}
+.rep button{flex:none;min-height:38px;padding:6px 10px}
+.rep span{color:var(--dim);font-size:15px;line-height:1.3}
 .stats{display:flex;gap:12px;font-size:15px;color:var(--dim);flex-wrap:wrap}
 .stats span b{color:var(--ink);font-size:16px}
 .hp{height:8px;background:#0005;border-radius:4px;overflow:hidden;margin:6px 0}
@@ -57,13 +83,14 @@ select{width:100%;font-size:16px}
 .fc{margin-top:8px;padding:8px 10px;border-radius:8px;background:#00000033;font-size:15px}
 .fc b{font-size:18px}
 .hint{color:var(--dim);font-size:15px;margin:0}
-ol.log{list-style:none;margin:0;padding:0;font-size:14px;color:var(--dim);display:grid;gap:3px;max-height:150px;overflow:auto}
+ol.log{list-style:none;margin:0;padding:0;font-size:14px;color:var(--dim);display:grid;gap:3px;align-content:start;flex:1 1 0;min-height:120px;overflow:auto}
 ol.log li:first-child{color:var(--ink)}
 section.man{max-width:1240px;margin:28px auto 36px;padding:0 16px}
 .units{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
 .card{background:var(--case);border:2px solid var(--edge);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 12px}
 .card canvas{width:64px;height:64px;border-radius:8px;background:#86b84f}
 .card h4{margin:0;font-size:18px}
+.card .cost{color:var(--kh);font-size:15px;margin-left:4px}
 .card p{margin:0;font-size:15px;color:var(--dim)}
 .bars{grid-column:1/-1;display:grid;gap:4px;margin-top:6px}
 .bar{display:grid;grid-template-columns:60px minmax(0,1fr) 34px;gap:8px;align-items:center;font-size:14px;color:var(--dim)}
@@ -81,4 +108,4 @@ td.no{color:#8a8a78}
 .dev .devname{font:400 28px/1.2 "Black Ops One",Impact,sans-serif;color:var(--kh);margin-bottom:4px}
 ol.how{margin:0;padding-left:20px;display:grid;gap:6px}
 kbd{font:600 13px/1 Barlow,sans-serif;background:#3a4430;border:1px solid #55624a;border-bottom-width:3px;border-radius:5px;padding:3px 6px}
-@media(prefers-reduced-motion:reduce){.ban{transition:none}}
+@media(prefers-reduced-motion:reduce){.ban{transition:none}button.big.glow{animation:none;box-shadow:0 3px 0 #5a250c,0 0 0 4px #e2d27caa}}

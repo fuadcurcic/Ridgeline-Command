@@ -1,11 +1,19 @@
 import { UNITS, type Team, type UnitType } from '../data/rules';
 import { TEAM_COLORS } from './palette';
+import { unitSprite } from './sprites';
 import { circle, ellipse, roundRect, triangle, type Ctx } from './shapes';
 
 /** Draws one unit centred on x,y. face = 1 looks right, -1 looks left. */
 export function drawUnit(g: Ctx, type: UnitType, x: number, y: number, team: Team, face: number, now: number) {
   const k = TEAM_COLORS[team];
   g.save(); g.translate(x, y);
+  const img = unitSprite(type, team); // image art from public/assets, if loaded
+  const sea = UNITS[type].mc === 'sea';
+  if (sea) g.translate(0, Math.sin(now / 520 + x / 40) * 1.2); // boats ride the swell
+  if (img) {
+    if (UNITS[type].mc === 'air') g.translate(0, -4 + Math.sin(now / 300 + x) * 2);
+    g.scale(face, 1); g.drawImage(img, -26, -28, 52, 52); g.restore(); return;
+  }
   if (UNITS[type].mc === 'air') {
     ellipse(g, 4, 16, 14, 4, '#0003');
     g.translate(0, -4 + Math.sin(now / 300 + x) * 2);
@@ -51,6 +59,27 @@ export function drawUnit(g: Ctx, type: UnitType, x: number, y: number, team: Tea
       roundRect(g, -17, -3, 34, 9, 3, k.main); g.fillStyle = k.dark; g.fillRect(-17, 3, 34, 3);
       roundRect(g, -9, -12, 17, 10, 4, k.dark); roundRect(g, -7, -11, 10, 3, 1.5, k.main);
       g.fillStyle = '#1f1f1f'; g.fillRect(7, -9, 15, 3.5); g.fillRect(20, -10, 3, 5.5);
+      break;
+    case 'artillery': // drawn only if its picture failed to load: a truck with a rocket pod tilted up
+      ellipse(g, 0, 16, 20, 4, '#0003');
+      g.save(); g.rotate(-0.38); roundRect(g, -20, -10, 26, 10, 2, k.dark);
+      g.fillStyle = '#e9e4d0'; for (const yy of [-8.5, -5, -1.5]) g.fillRect(6, yy - 1, 6, 2.2); g.restore();
+      g.fillStyle = k.main; g.fillRect(-19, 2, 28, 7);
+      roundRect(g, 8, -6, 11, 15, 3, k.main); g.fillStyle = '#9fd2f2'; g.fillRect(12, -3, 5, 4);
+      for (const wx of [-13, -3, 13]) { circle(g, wx, 11, 4.5, '#222'); circle(g, wx, 11, 1.8, '#888') }
+      break;
+    case 'gunboat': case 'missileboat': case 'flakboat': // drawn only if their pictures failed to load
+      ellipse(g, 0, 15, 24, 4, '#0b3a6640');
+      g.fillStyle = k.main; g.beginPath(); g.moveTo(-24, 3); g.lineTo(17, 3); g.lineTo(25, 0); g.lineTo(19, 14); g.lineTo(-21, 14); g.closePath(); g.fill();
+      g.fillStyle = k.dark; g.fillRect(-21, 11, 39, 3);
+      if (type === 'missileboat') {
+        roundRect(g, -2, -6, 12, 9, 2, '#ebe6d8');
+        g.save(); g.translate(-12, -2); g.rotate(-0.35); roundRect(g, -10, -6, 18, 8, 2, k.dark); g.fillStyle = '#e9e4d0'; g.fillRect(8, -5, 4, 2); g.fillRect(8, -1.5, 4, 2); g.restore();
+      } else {
+        roundRect(g, -9, -7, 13, 10, 2, '#ebe6d8');
+        if (type === 'gunboat') { roundRect(g, 7, -3, 9, 6, 3, k.dark); g.fillStyle = '#2b2b28'; g.fillRect(13, -2, 11, 2.5) }
+        else for (const gx of [-17, 9]) { roundRect(g, gx, -3, 8, 6, 3, k.dark); g.fillStyle = '#2b2b28'; g.save(); g.translate(gx + 4, -1); g.rotate(-1); g.fillRect(0, -2.5, 12, 1.8); g.fillRect(0, 1, 12, 1.8); g.restore() }
+      }
       break;
     case 'fighter':
       triangle(g, -4, -2, -14, -19, 4, -2, k.dark); triangle(g, -4, 2, -14, 19, 4, 2, k.dark);

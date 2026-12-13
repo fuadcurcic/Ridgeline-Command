@@ -1,14 +1,19 @@
-import { MAP_H, MAP_W } from '../data/levels';
+import { MAP_H, MAP_W, type Palette } from '../data/levels';
 import { DIRS, inBounds } from '../engine/battle';
-import { TILE as T, type Colors } from './palette';
+import { PALETTES, TILE as T, type Colors } from './palette';
 import { circle, ellipse, hash, roundRect, triangle, type Ctx } from './shapes';
+import { drawTerrainTile } from './sprites';
 
 const isWater = (t: string) => t === '~' || t === 'b';
 const isRoad = (t: string) => t === '=' || t === 'b';
 
-/** Paints the static map once into `g`. */
-export function paintTerrain(g: Ctx, map: string[], P: Colors) {
-  const ter = (x: number, y: number) => map[y][x];
+/** Paints the static map once into `g`. Returns true if it used the image tiles, false if it fell back to drawing. */
+export function paintTerrain(g: Ctx, map: string[], pal: Palette): boolean {
+  const ter = (x: number, y: number) => map[y][x], P = PALETTES[pal];
+  // Image tiles (public/assets); falls back to the drawing below if any is missing.
+  let ok = true;
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) ok = drawTerrainTile(g, map, x, y, T, pal) && ok;
+  if (ok) { gridLines(g); return true }
   g.fillStyle = P.f1; g.fillRect(0, 0, MAP_W * T, MAP_H * T);
 
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
@@ -96,6 +101,11 @@ export function paintTerrain(g: Ctx, map: string[], P: Colors) {
     }
   }
 
+  gridLines(g);
+  return false;
+}
+
+function gridLines(g: Ctx) {
   g.strokeStyle = '#00000014'; g.lineWidth = 1;
   for (let i = 1; i < MAP_W; i++) { g.beginPath(); g.moveTo(i * T + 0.5, 0); g.lineTo(i * T + 0.5, MAP_H * T); g.stroke() }
   for (let i = 1; i < MAP_H; i++) { g.beginPath(); g.moveTo(0, i * T + 0.5); g.lineTo(MAP_W * T, i * T + 0.5); g.stroke() }

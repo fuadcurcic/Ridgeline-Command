@@ -31,16 +31,21 @@ All of these are also under **Terminal > Run Task**, and the Testing panel shows
 ```
 src/
   data/rules.ts      every balance number: unit health, the damage table (who hits whom for how much), move costs
-  data/levels.ts     the four maps, starting armies and headquarters (20 x 17 tiles; the board shows 16 x 11 and scrolls)
+  data/levels.ts     the maps, starting armies, headquarters and factories (20 x 17 tiles; the board shows 16 x 11 and scrolls)
   engine/battle.ts   the rules engine: movement, combat, turns, winner. No browser code.
   engine/ai.ts       the computer opponent, with tuning knobs (AiTuning)
   render/            canvas drawing: terrain, units, effects, colour palettes
+  render/sprites.ts  loads the art and picks road and shore pieces; recolours the map tiles for each map's palette
   ui/main.ts         input, animation and the side panel
   ui/save.ts         saved progress (settings, battles won, the battle in progress)
   ui/sound.ts        every sound, made in the browser: each unit type has its own move and fire sound
-tests/               Vitest tests for rules, levels and AI
+public/assets/       the art: units, buildings and map tiles as SVG and PNG (see its README.md)
+tools/art/           the Python script that made the art
+tests/               Vitest tests for rules, levels, AI and road pieces
 scripts/             planning tools: simulate.ts and matchups.ts
 ```
+
+The art is green. River crossing and Coral coast use it as it is. Pine valley, Red canyon and Frozen line use copies with their own colours, made in the browser by swapping colours in the tiles' SVG files (`RECOLOR` in `src/render/sprites.ts`). If an image fails to load, the game falls back to its old canvas drawing.
 
 The engine is separate from the screen, so the tests and the simulator play real games with no browser.
 
@@ -53,26 +58,84 @@ The engine is separate from the screen, so the tests and the simulator play real
 
 ## Difficulty
 
-Players pick Easy, Moderate or Hard on the start screen (and can change it in the side panel). It applies to every battle against the computer and is remembered between visits. Difficulty scales every hit the computer's units deal, set by `DIFFICULTY` in `src/data/rules.ts`: Easy 50%, Moderate 75%, Hard 100% (the game as designed). Two-player games always use Hard. `npm run sim` prints win rates for all three.
+Players pick Easy, Moderate or Hard on the start screen (and can change it under the map). It applies to every battle against the computer and is remembered between visits. Difficulty scales every hit the computer's units deal, set by `DIFFICULTY` in `src/data/rules.ts`: Easy 50%, Moderate 75%, Hard 100% (the game as designed). Two-player games always use Hard. `npm run sim` prints win rates for all three.
 
 ## Headquarters
 
-Each side has a headquarters (a small fort flying its colour). Any unit can stand on one; it never moves and cannot be shot. A rifle squad or rocket team that ends `CAPTURE_TURNS` (3, in `src/data/rules.ts`) of its side's turns in a row on the enemy headquarters captures it, and that side loses at once. If the infantry leaves or is destroyed, the count starts again. A unit standing on its own headquarters keeps enemy infantry off it. The computer keeps capturing once it has started, sends infantry that can reach your headquarters onto it, shoots first at infantry on its own, and blocks its headquarters when your infantry gets close.
+Each side has a headquarters (a building with a star, flying its colour). Any unit can stand on one; it never moves and cannot be shot. A rifle squad or rocket team that ends `CAPTURE_TURNS` (3, in `src/data/rules.ts`) of its side's turns in a row on the enemy headquarters captures it, and that side loses at once. If the infantry leaves or is destroyed, the count starts again. A unit standing on its own headquarters keeps enemy infantry off it. The computer keeps capturing once it has started, sends infantry that can reach your headquarters onto it, shoots first at infantry on its own, and blocks its headquarters when your infantry gets close.
+
+## Funds and factories
+
+Each side starts a battle with `STARTING_FUNDS` ($0) and gets `INCOME` ($50) at the start of each of its turns from round 2 on, so after every round, plus `OIL_INCOME` ($30) for each oil rig it owns (see Oil rigs). Both are in `src/data/rules.ts`, and so is each unit's `cost`: rifle squad $50, rocket team $75, scout car $100, fighter $150, flak boat $150, gunboat $175, battle tank $200, rocket artillery $200, missile boat $225, bomber $250. Each side has one factory next to its headquarters. Click yours on your turn to buy a unit: it appears on the factory and can move from your next turn. A factory with water right next to it builds boats as well, which go on that water (see Boats). A factory builds nothing while a unit (either side's) stands on it, so it makes at most one unit a turn. Factories cannot be captured. Your turn does not end by itself while you can still afford a unit.
+
+The computer buys at the end of its turn (`chooseBuild` in `src/engine/ai.ts`). It shops for the best value for money against your army as it stands, so it buys anti-air against aircraft, and it saves up for that unit unless it has fewer units than you; then it buys the best it can afford straight away.
+
+In `npm run sim`, both sides buy, so battles last longer. On Hard a few computer-vs-computer games still end level at the 40-round limit: both sides keep buying rifle squads, and the computer never starts an even trade between two of them.
+
+## Rocket artillery
+
+A truck with a pod of rockets that fires from a distance: `range: [2, 6]` in its `UNITS` entry in `src/data/rules.ts`, counted like moves (across plus up and down). It costs as much as a tank ($200) and has 40 health. Each hit takes half the full health off any ground unit, so 50 off a tank, and it cannot hit aircraft. A tank, scout car, fighter or bomber destroys it in one hit; rifle squads, rocket teams and other rocket artillery take half its health (all in `DAMAGE`).
+
+It fires only from where it starts its turn: it can move or fire, not both (the engine marks a unit `moved` when it moves, and `targetsFrom` gives rocket artillery no targets then). Nothing fires back at it, and it never fires back (`forecast` in `src/engine/battle.ts`). Any unit with a farthest range above 1 follows these rules (`isRanged`), so a second ranged unit needs only its numbers.
+
+In the game, selecting it tints its range red and rings the enemies in it; clicking one fires three rockets that arc over (`rocket` in `src/render/effects.ts`). Clicking an enemy's rocket artillery shows where it can hit. The computer fires it from where it stands when it has a target, and otherwise moves it toward squares it could fire from, keeping out of squares an enemy could destroy it on next turn (`danger` in `src/engine/ai.ts`). Each side starts with one on every map; their squares were picked with `npm run sim` so the Hard results stay where they were before (player-side wins 6, 5, 5 and 3 of 9).
+
+## Oil rigs
+
+Every map has oil rigs, `rigs` in its `LEVELS` entry, as `[x, y, owner]` with owner `null` for nobody. On land a rig is a pumpjack (the art pack's `oil_*` pictures), at sea a platform on legs (`oilrig_*`, added with `b_oilrig` in `tools/art/gen.py`). It flies its owner's flag: blue, red, or white for nobody's.
+
+- Each rig earns its owner `OIL_INCOME` ($30) every round, paid with the income: `income(team)` in `src/engine/battle.ts`. The side panel shows each side's funds and what it gets every round.
+- Any unit but an aircraft that ends `RIG_CAPTURE_TURNS` (2) of its side's turns in a row on a rig captures it for its side (`canTakeRig`): ground units the rigs on land, boats the rigs at sea. It works on nobody's rigs and on the enemy's. Moving off, or being destroyed, stops the capture, and it starts over. A dashed ring with dots shows how far it has got, and the battle log reports each step.
+- Rigs at sea only go on maps where both factories can build boats; the tests check that, and that infantry from either headquarters can walk to every rig on land.
+- The computer keeps a unit on a rig it is capturing (firing from there when it can), sends its least valued unit onto a free rig when there is nothing worth shooting, marches infantry and boats toward rigs it does not own, and goes after units capturing its own rigs (`keepDrilling`, `takeRig`, `approachField` and `bestAttack` in `src/engine/ai.ts`).
+
+Each side owns one rig near its base, and two more belong to nobody (on Coral coast each side owns one at sea, and four belong to nobody: two at sea, two ashore). The oil made the side that reaches the free rigs first much stronger on some maps, so the free rigs' squares were picked with `npm run sim` to keep the Hard results where they were: player-side wins 6, 5, 5, 3 and 4 of 9.
+
+## Boats
+
+Three boats sail on open water (`~`) only: `mc: 'sea'` in `src/data/rules.ts`, which can't enter land or bridges (a land unit may be standing on a bridge). They move 6 squares a turn, the missile boat 5.
+
+| Boat | Health | Cost | What it does |
+|---|---|---|---|
+| Gunboat | 80 | $175 | Fires at whatever is next to it: boats, and units on the shore. 35–40 to boats, 25–30 to most ground units, 5 to aircraft. |
+| Missile boat | 50 | $225 | Fires 2 to 6 squares away, at sea or ashore, and hits like rocket artillery (half the target's full health, 50 off a tank). It follows the same ranged rules: move or fire, not both, and nothing fires back. Cannot hit aircraft. |
+| Flak boat | 70 | $150 | Anti-aircraft: 55 off a fighter, 60 off a bomber, so two hits bring either down, harder than anything else hits them. Only 10–20 to everything else. |
+
+Land units can hit a boat next to the shore (rifles 10, rocket teams and tanks 30), rocket artillery hits boats for half their health, and bombers hit them for 40.
+
+A factory builds boats only if it has water on a side (up, down or across, not corner to corner): `docks` in `src/engine/battle.ts`. The new boat goes on the first free one of those squares (`launchSpot`), and a unit standing on the factory still blocks everything. The shop lists boats only at such a factory, and greys them out while the water next to it is taken. The computer buys boats the same way; it values any unit only by the enemies it could ever reach, so it does not buy tanks against boats out at sea or boats against an army far inland (`inReach` in `src/engine/ai.ts`). Aircraft count as in reach, both ways, since they fly over land and sea alike.
+
+The boat pictures were added with `unit_gunboat`, `unit_missileboat` and `unit_flakboat` in `tools/art/gen.py`. On the map, boats bob on the swell.
+
+**Coral coast** (chapter 5) is the sea battle: open sea with a few islands across the top, and a shore along the bottom with a road between the two headquarters and an inlet that boats can sail down to shell it. Both factories stand on the shore. The two halves are mirror images and both armies have every kind of boat, but Ember also has a second bomber. Without it the side that moves first won 6 of 9 computer-vs-computer games on Hard; with it, 4 of 9 (an extra gunboat or missile boat instead made it 2 of 9).
+
+## Repairs
+
+A hurt unit can be repaired with its side's funds. Right-click it (or select it and press **R**, or use the **Repair** button in the Selected box) and pick a half repair (half its full health back) or a full repair. The price is `REPAIR_SHARE` (0.5, in `src/data/rules.ts`) of the unit's price for each point of health put back, rounded up to $5, so a full repair always costs less than a new unit: at most half its price. For example, a battle tank that has lost 60 health is fully repaired for $60. The half repair is only offered when it is missing more than half its health and the half is cheaper. A repair is the unit's turn: it can move first (after a move a hurt unit waits, so you can repair it or press Hold), but it cannot fire afterwards. In the engine: `repairCost`, `repairOptions`, `canRepair` and `repair` in `src/engine/battle.ts`.
+
+The computer repairs too (`withRepair` in `src/engine/ai.ts`): a unit at half health or less that has nothing worth firing on gets a full repair after its move, if the computer can pay for it.
+
+## Screen layout
+
+The side panel, from the top: whose turn it is and each side's units and funds, the **End turn** button (always near the top of the screen, glowing once every unit has moved), Next unit and Hold, the overview of the whole battlefield, the Selected box, then Sound, Restart battle and Clear saved progress. Under the map: the battle list (one drop-down, so it stays small as battlefields are added), opponent and difficulty, and beside them the battle log. The Selected box and the battle log stretch so the two columns end level, with the field manual straight after (see `.game` in `src/styles.css`). On narrow screens it all stacks: map, side panel, then the settings and log.
 
 ## Saving
 
-The game saves itself in the browser (localStorage, key `ridgeline-save`) every time a unit finishes its move, a turn ends or a battle starts or ends. The next visit opens with **Continue**, which picks up the battle exactly where it was, enemy turn included. Also saved: battles won on each difficulty (ticks on the battle buttons), the difficulty, opponent and sound setting. **Clear saved progress** at the bottom of the side panel asks first, then forgets all of it and goes back to the start screen. Progress is per browser: another browser or computer starts fresh.
+The game saves itself in the browser (localStorage, key `ridgeline-save`) every time a unit finishes its move, a turn ends or a battle starts or ends. The next visit opens with **Continue**, which picks up the battle exactly where it was, enemy turn included. Also saved: battles won on each difficulty (ticks in the battle list), the difficulty, opponent and sound setting. **Clear saved progress** at the bottom of the side panel asks first, then forgets all of it and goes back to the start screen. Progress is per browser: another browser or computer starts fresh.
 
 ## Sound
 
-All sounds are made in the browser with the Web Audio API, so there are no audio files. Each unit type has its own sound in `MOVE` (moving) and `FIRE` (firing) in `src/ui/sound.ts`: footsteps for infantry, engines for the scout car and tank (with clanking tracks), a jet for the fighter, propellers for the bomber, and a different gun for each. The **Sound** button turns them off.
+All sounds are made in the browser with the Web Audio API, so there are no audio files. Each unit type has its own sound in `MOVE` (moving) and `FIRE` (firing) in `src/ui/sound.ts`: footsteps for infantry, engines for the scout car and tank (with clanking tracks), a jet for the fighter, propellers for the bomber, a chugging engine over rushing water for boats, and a different gun for each. The **Sound** button turns them off.
 
 ## Making a new level
 
 Add an entry to `LEVELS` in `src/data/levels.ts`. Map letters:
 `.` field, `=` road, `b` bridge, `f` forest, `M` mountain, `~` water.
-Units are `[type, x, y, team]`, team 0 is you. Each side also needs one headquarters in `buildings`, as `[x, y, team]`.
-`npm test` tells you if a unit or headquarters is placed on a tile it can't stand on.
+Units are `[type, x, y, team]`, team 0 is you. Each side also needs one headquarters in `buildings`, as `[x, y, team]`, and one factory in `factories`, next to its headquarters and on field or road.
+Boats go on `~`. If either side has boats, give both factories water right next to them, so both can build boats.
+Oil rigs go in `rigs`, as `[x, y, owner]` (owner `null` for nobody's), on open field `.`, or at sea `~` on a map with boats.
+`npm test` tells you if a unit, headquarters or factory is placed where it can't be.
+The new level appears in the battle list by itself, and winning the one before it offers **Next battle**. Run `npm run sim` to see how often each side wins it.
 
 ## Developers
 

@@ -7,6 +7,8 @@ export const setSound = (on: boolean) => { soundOn = on };
 
 /** Seconds a bomber's bombs whistle down before they burst. The explosions drawn on the map wait for this too. */
 export const BOMB_FALL = 0.35;
+/** Seconds a rocket artillery salvo flies before it lands: the explosions drawn on the map wait for it too. */
+export const ROCKET_FLIGHT = 0.55;
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -36,6 +38,8 @@ function play(voice: (ac: BaseAudioContext, to: AudioNode, t: number) => void) {
 export const moveSound = (type: UnitType, squares: number, step: number) => play((ac, to, t) => MOVE[type](ac, to, t, squares * step, step));
 export const fireSound = (type: UnitType) => play((ac, to, t) => FIRE[type](ac, to, t));
 export const boomSound = () => play(boom);
+export const repairSound = () => play(repair);
+export const rigSound = () => play(rigTaken);
 
 /* ---------- building blocks ---------- */
 type Ctx = BaseAudioContext;
@@ -123,6 +127,14 @@ const boots = (f: number, gain: number): MoveVoice => (ac, to, t, secs, step) =>
   for (let i = 0; i < Math.round(secs / step); i++) noise(ac, to, t + i * step, 0.06, { filter: 'bandpass', f: i % 2 ? f * 1.2 : f, q: 1.4, gain });
 };
 
+/** A boat: a chugging engine (lower and slower for heavier boats) over water rushing past the hull. */
+const engine = (f: number, beat: number, gain: number): MoveVoice => (ac, to, t, secs) => {
+  const d = secs + 0.35, hum = { attack: 0.1, release: 0.3 };
+  tone(ac, to, t, d, { wave: 'sawtooth', f, f1: f * 1.15, lowpass: 420, gain, wobble: { rate: beat, depth: 0.35 }, ...hum });
+  noise(ac, to, t, d, { filter: 'bandpass', f: 900, f1: 600, q: 0.7, gain: 0.22, ...hum }); // the wash
+  noise(ac, to, t, d, { filter: 'lowpass', f: 260, gain: 0.18, ...hum });
+};
+
 export const MOVE: Record<UnitType, MoveVoice> = {
   rifle: boots(800, 1.3),
   rocket: boots(560, 1.5), // heavier kit
@@ -138,6 +150,11 @@ export const MOVE: Record<UnitType, MoveVoice> = {
     noise(ac, to, t, d, { filter: 'lowpass', f: 240, gain: 0.35, ...hum });
     for (let k = 0; k * 0.075 < d - 0.15; k++) noise(ac, to, t + k * 0.075, 0.035, { filter: 'bandpass', f: 1500 + Math.random() * 700, q: 6, gain: 0.25 });
   },
+  artillery: (ac, to, t, secs) => { // a heavy truck: lower and slower than the scout car
+    const d = secs + 0.25, hum = { attack: 0.06, release: 0.2 };
+    tone(ac, to, t, d, { wave: 'sawtooth', f: 52, f1: 70, lowpass: 520, gain: 0.2, ...hum });
+    noise(ac, to, t, d, { filter: 'lowpass', f: 420, gain: 0.12, ...hum });
+  },
   fighter: (ac, to, t, secs) => { // jet roar rising as it passes
     const d = secs + 0.35, hum = { attack: 0.12, release: 0.3 };
     noise(ac, to, t, d, { filter: 'bandpass', f: 500, f1: 2200, q: 0.6, gain: 0.5, ...hum });
@@ -147,6 +164,18 @@ export const MOVE: Record<UnitType, MoveVoice> = {
     const d = secs + 0.35;
     for (const f of [80, 82.5, 120]) tone(ac, to, t, d, { wave: 'sawtooth', f, f1: f * 1.05, lowpass: 650, gain: 0.16, attack: 0.15, release: 0.3, wobble: { rate: 17, depth: 0.45 } });
   },
+  gunboat: engine(48, 7, 0.22),
+  missileboat: engine(56, 9, 0.18),
+  flakboat: engine(52, 8, 0.2),
+};
+
+/** A ripple of three rockets leaving their tubes, and their hits once they land (rocket artillery, missile boats). */
+const salvo: FireVoice = (ac, to, t) => {
+  for (let i = 0; i < 3; i++) {
+    noise(ac, to, t + i * 0.12, 0.35, { filter: 'bandpass', f: 400, f1: 2600, q: 0.9, gain: 0.55, attack: 0.02 });
+    tone(ac, to, t + i * 0.12, 0.2, { wave: 'sine', f: 110, f1: 40, gain: 0.35 });
+    blast(ac, to, t + ROCKET_FLIGHT + i * 0.12, 0.45, 0.5);
+  }
 };
 
 export const FIRE: Record<UnitType, FireVoice> = {
@@ -162,6 +191,7 @@ export const FIRE: Record<UnitType, FireVoice> = {
     noise(ac, to, t, 0.8, { filter: 'lowpass', f: 2600, f1: 200, gain: 0.9 });
     blast(ac, to, t + 0.12, 0.4, 0.4);
   },
+  artillery: salvo,
   fighter: (ac, to, t) => { // rapid cannon: brrrt
     for (let i = 0; i < 12; i++) shot(ac, to, t + i * 0.032, 1200, 0.4);
     tone(ac, to, t, 0.4, { wave: 'sawtooth', f: 31, lowpass: 1500, gain: 0.22 });
@@ -170,10 +200,33 @@ export const FIRE: Record<UnitType, FireVoice> = {
     tone(ac, to, t, BOMB_FALL, { wave: 'sine', f: 1600, f1: 500, gain: 0.12, attack: 0.05, release: 0.05 });
     for (let i = 0; i < 3; i++) blast(ac, to, t + BOMB_FALL + i * 0.09, 0.5, 0.6);
   },
+  gunboat: (ac, to, t) => { // two rounds from the deck gun
+    for (const k of [0, 0.22]) {
+      tone(ac, to, t + k, 0.4, { wave: 'sine', f: 150, f1: 40, gain: 0.7 });
+      noise(ac, to, t + k, 0.5, { filter: 'lowpass', f: 3000, f1: 300, gain: 0.7 });
+    }
+    blast(ac, to, t + 0.1, 0.35, 0.35);
+  },
+  missileboat: salvo,
+  flakboat: (ac, to, t) => { // quick pom-pom bursts from the twin guns
+    for (let i = 0; i < 10; i++) { shot(ac, to, t + i * 0.06, 900, 0.45, 140); noise(ac, to, t + i * 0.06 + 0.25, 0.08, { filter: 'bandpass', f: 1400, q: 1.5, gain: 0.18 }) }
+  },
 };
 
 /** A unit destroyed: a big blast and some crackling debris. */
 export function boom(ac: Ctx, to: AudioNode, t: number) {
   blast(ac, to, t, 1.1, 0.9);
   for (let i = 0; i < 6; i++) noise(ac, to, t + 0.15 + Math.random() * 0.6, 0.04, { filter: 'bandpass', f: 1800 + Math.random() * 2200, q: 2, gain: 0.25 });
+}
+
+/** An oil rig changing hands: a clank, then three rising notes. */
+export function rigTaken(ac: Ctx, to: AudioNode, t: number) {
+  noise(ac, to, t, 0.08, { filter: 'bandpass', f: 1200, q: 2, gain: 0.4 });
+  [392, 523, 659].forEach((f, i) => tone(ac, to, t + 0.12 + i * 0.11, 0.22, { wave: 'triangle', f, gain: 0.16, attack: 0.01 }));
+}
+
+/** A repair: three quick wrench clicks, then a short rising chime. */
+export function repair(ac: Ctx, to: AudioNode, t: number) {
+  for (let i = 0; i < 3; i++) noise(ac, to, t + i * 0.09, 0.035, { filter: 'bandpass', f: 3400, q: 3, gain: 0.4 });
+  tone(ac, to, t + 0.3, 0.35, { wave: 'triangle', f: 520, f1: 1040, gain: 0.16, attack: 0.02 });
 }

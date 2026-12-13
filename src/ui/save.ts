@@ -1,7 +1,7 @@
 // Saved progress, kept in the browser (localStorage) under one key, so "Clear saved progress" has one entry to remove.
 import { LEVELS } from '../data/levels';
-import { CAPTURE_TURNS, DIFFICULTY_ORDER, MOVE_COST, UNITS, UNIT_ORDER, type Difficulty, type Tile, type UnitType } from '../data/rules';
-import { inBounds, type BattleState, type Building, type Unit } from '../engine/battle';
+import { CAPTURE_TURNS, DIFFICULTY_ORDER, MOVE_COST, RIG_CAPTURE_TURNS, STARTING_FUNDS, UNITS, UNIT_ORDER, type Difficulty, type Tile, type UnitType } from '../data/rules';
+import { inBounds, type BattleState, type Building, type Rig, type Unit } from '../engine/battle';
 
 export const SAVE_KEY = 'ridgeline-save';
 /** Keys from before this save format: read once to carry progress over, and removed by writeSave and clearSave. */
@@ -73,7 +73,10 @@ function check(d: any): Save {
 /**
  * A saved battle, if its battlefield's map is unchanged, every unit still makes sense on it (a known type, on the map,
  * on ground it can stand on, one unit per square, health within its maximum), its headquarters match the level with a
- * capture count below CAPTURE_TURNS, and both sides are still in it. Otherwise null, and the battle starts over.
+ * capture count below CAPTURE_TURNS, its oil rigs stand where the level has them with an owner and a capture count below
+ * RIG_CAPTURE_TURNS, both sides are still in it, and its funds are whole numbers of 0 or more. A save from before funds
+ * starts both sides on STARTING_FUNDS, and one from before oil rigs gives them the owners the level starts them with.
+ * Otherwise null, and the battle starts over.
  */
 export function checkBattle(b: any): SavedBattle | null {
   if (!b || typeof b !== 'object' || !isLevel(b.level) || b.map !== mapId(b.level) || (b.turn !== 0 && b.turn !== 1)
@@ -85,10 +88,10 @@ export function checkBattle(b: any): SavedBattle | null {
     const ok = Number.isInteger(u.id) && !ids.has(u.id) && (u.team === 0 || u.team === 1)
       && Number.isInteger(u.x) && Number.isInteger(u.y) && inBounds(u.x, u.y) && !squares.has(`${u.x},${u.y}`)
       && MOVE_COST[S.mc][map[u.y][u.x] as Tile] > 0
-      && Number.isInteger(u.hp) && u.hp >= 1 && u.hp <= S.health && typeof u.done === 'boolean';
+      && Number.isInteger(u.hp) && u.hp >= 1 && u.hp <= S.health && typeof u.done === 'boolean' && (u.moved === undefined || typeof u.moved === 'boolean');
     if (!ok) return null;
     ids.add(u.id); squares.add(`${u.x},${u.y}`);
-    units.push({ id: u.id, type: u.type, team: u.team, x: u.x, y: u.y, hp: u.hp, done: u.done });
+    units.push({ id: u.id, type: u.type, team: u.team, x: u.x, y: u.y, hp: u.hp, done: u.done, ...(u.moved ? { moved: true } : {}) });
   }
   if (!units.some(u => u.team === 0) || !units.some(u => u.team === 1)) return null;
   const want = LEVELS[b.level].buildings;
@@ -101,8 +104,21 @@ export function checkBattle(b: any): SavedBattle | null {
     if (!ok) return null;
     buildings.push({ x, y, team, progress: h.progress, by: h.by });
   }
+  const wantRigs = LEVELS[b.level].rigs ?? [];
+  const savedRigs = b.rigs === undefined ? wantRigs.map(([x, y, team]) => ({ x, y, team, progress: 0, by: null })) : b.rigs;
+  if (!Array.isArray(savedRigs) || savedRigs.length !== wantRigs.length) return null;
+  const rigs: Rig[] = [];
+  for (const [i, [x, y]] of wantRigs.entries()) {
+    const r = savedRigs[i];
+    const ok = r && r.x === x && r.y === y && (r.team === null || r.team === 0 || r.team === 1)
+      && Number.isInteger(r.progress) && r.progress >= 0 && r.progress < RIG_CAPTURE_TURNS && (r.by === null ? r.progress === 0 : Number.isInteger(r.by));
+    if (!ok) return null;
+    rigs.push({ x, y, team: r.team, progress: r.progress, by: r.by });
+  }
+  const funds: [number, number] = b.funds === undefined ? [STARTING_FUNDS, STARTING_FUNDS] : b.funds;
+  if (!Array.isArray(funds) || funds.length !== 2 || !funds.every(n => Number.isInteger(n) && n >= 0)) return null;
   const log = Array.isArray(b.log) ? b.log.filter((l: unknown) => typeof l === 'string').slice(0, 30) : [];
-  return { level: b.level, map: b.map, turn: b.turn, round: b.round, units, buildings, log };
+  return { level: b.level, map: b.map, turn: b.turn, round: b.round, units, buildings, rigs, funds: [funds[0], funds[1]], log };
 }
 
 /** Progress saved by an earlier version: battles won (on the difficulty it had saved) and that difficulty. */

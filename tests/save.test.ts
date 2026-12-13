@@ -1,5 +1,6 @@
 import { Battle } from '../src/engine/battle';
 import { LEVELS } from '../src/data/levels';
+import { STARTING_FUNDS } from '../src/data/rules';
 import { SAVE_KEY, checkBattle, clearSave, freshSave, loadSave, mapId, writeSave, type Save } from '../src/ui/save';
 
 /** Stand-in for the browser's localStorage. */
@@ -57,6 +58,9 @@ describe('saving progress', () => {
     expect(bad(u => { u.type = 'dragon' })).toBeNull();
     expect(bad(u => { u.hp = 999 })).toBeNull();
     expect(bad(u => { u.x = -1 })).toBeNull();
+    expect(bad(u => { u.moved = 'yes' })).toBeNull();
+    const moved = structuredClone(ok); moved.units[0].moved = true;
+    expect(checkBattle(moved)).toEqual(moved); // a unit that has moved this turn (rocket artillery cannot fire then)
     expect(bad(u => { u.x = ok.units[1].x; u.y = ok.units[1].y })).toBeNull(); // two units on one square
     expect(ok.units[0].type).toBe('tank');
     const wy = LEVELS[1].map.findIndex(r => r.includes('~')), wx = LEVELS[1].map[wy].indexOf('~');
@@ -69,6 +73,18 @@ describe('saving progress', () => {
     const capturing = { ...ok, buildings: ok.buildings.map((h, i) => i ? { ...h, progress: 2, by: ok.units[0].id } : h) };
     expect(checkBattle(capturing)).toEqual(capturing); // a capture under way comes back
     expect(new Set(LEVELS.map((_, i) => mapId(i))).size).toBe(LEVELS.length);
+  });
+
+  it('keeps the funds, and starts a save from before funds on the starting amount', () => {
+    const s = midBattle();
+    s.battle!.funds = [150, 75];
+    const store = memory();
+    writeSave(store, s);
+    expect(loadSave(store)!.battle!.funds).toEqual([150, 75]);
+    const old = structuredClone(s.battle!) as Partial<typeof s.battle>;
+    delete old!.funds;
+    expect(checkBattle(old)!.funds).toEqual([STARTING_FUNDS, STARTING_FUNDS]);
+    for (const funds of [[-5, 0], [1.5, 0], [10], 'lots']) expect(checkBattle({ ...s.battle!, funds })).toBeNull();
   });
 
   it('carries over wins saved by the earlier version', () => {
@@ -87,5 +103,35 @@ describe('saving progress', () => {
     clearSave(store);
     expect(loadSave(store)).toBeNull();
     expect([...store.m.keys()]).toEqual(['other']);
+  });
+});
+
+describe('saving oil rigs', () => {
+  const coast = LEVELS.findIndex(l => l.rigs?.some(r => r[2] === null));
+  const withRigs = () => {
+    const b = new Battle(LEVELS[coast]);
+    const free = b.rigs.find(r => r.team === null)!;
+    free.team = 1;
+    return { level: coast, map: mapId(coast), ...b.snapshot(), log: [] };
+  };
+
+  it('keeps who owns each rig', () => {
+    const saved = withRigs();
+    expect(checkBattle(saved)!.rigs).toEqual(saved.rigs);
+  });
+
+  it('gives a save from before oil rigs the owners the level starts them with', () => {
+    const old = structuredClone(withRigs()) as Partial<ReturnType<typeof withRigs>>;
+    delete old.rigs;
+    expect(checkBattle(old)!.rigs).toEqual(new Battle(LEVELS[coast]).rigs);
+  });
+
+  it('starts the battle over if a rig moved or makes no sense', () => {
+    const saved = withRigs(), bad = (f: (r: any) => void) => { const s = structuredClone(saved); f(s.rigs[0]); return checkBattle(s) };
+    expect(bad(r => { r.x += 1 })).toBeNull();
+    expect(bad(r => { r.team = 2 })).toBeNull();
+    expect(bad(r => { r.progress = 5; r.by = 1 })).toBeNull();
+    expect(bad(r => { r.progress = 1; r.by = null })).toBeNull();
+    expect(checkBattle({ ...saved, rigs: saved.rigs.slice(1) })).toBeNull();
   });
 });
