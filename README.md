@@ -45,7 +45,7 @@ tests/               Vitest tests for rules, levels, AI and road pieces
 scripts/             planning tools: simulate.ts and matchups.ts
 ```
 
-The art is green. River crossing and Coral coast use it as it is. Pine valley, Red canyon and Frozen line use copies with their own colours, made in the browser by swapping colours in the tiles' SVG files (`RECOLOR` in `src/render/sprites.ts`). If an image fails to load, the game falls back to its old canvas drawing.
+The art is green. River crossing, Coral coast, Twin harbours and Open ocean use it as it is. Pine valley and Granite peaks (pine), Red canyon and Dune sea (sand), and Frozen line and Glacier bay (snow) use copies with their own colours, made in the browser by swapping colours in the tiles' SVG files (`RECOLOR` in `src/render/sprites.ts`). If an image fails to load, the game falls back to its old canvas drawing.
 
 The engine is separate from the screen, so the tests and the simulator play real games with no browser.
 
@@ -66,9 +66,9 @@ Each side has a headquarters (a building with a star, flying its colour). Any un
 
 ## Funds and factories
 
-Each side starts a battle with `STARTING_FUNDS` ($0) and gets `INCOME` ($50) at the start of each of its turns from round 2 on, so after every round, plus `OIL_INCOME` ($30) for each oil rig it owns (see Oil rigs). Both are in `src/data/rules.ts`, and so is each unit's `cost`: rifle squad $50, rocket team $75, scout car $100, fighter $150, flak boat $150, gunboat $175, battle tank $200, rocket artillery $200, missile boat $225, bomber $250. Each side has one factory next to its headquarters. Click yours on your turn to buy a unit: it appears on the factory and can move from your next turn. A factory with water right next to it builds boats as well, which go on that water (see Boats). A factory builds nothing while a unit (either side's) stands on it, so it makes at most one unit a turn. Factories cannot be captured. Your turn does not end by itself while you can still afford a unit.
+Each side starts a battle with `STARTING_FUNDS` ($0) and gets `INCOME` ($50) at the start of each of its turns from round 2 on, so after every round, plus `OIL_INCOME` ($30) for each oil rig it owns (see Oil rigs). Both are in `src/data/rules.ts`, and so is each unit's `cost`: rifle squad $50, rocket team $75, scout car $100, fighter $150, flak boat $150, gunboat $175, battle tank $200, rocket artillery $200, missile boat $225, bomber $250. Each side has a factory next to its headquarters, and from chapter 6 on a second one further out (see Chapters 6 to 10). Click one of yours on your turn to buy a unit: it appears on the factory and can move from your next turn. A factory with water right next to it builds boats as well, which go on that water (see Boats). A factory builds nothing while a unit (either side's) stands on it, so each factory makes at most one unit a turn. Factories cannot be captured. Your turn does not end by itself while you can still afford a unit.
 
-The computer buys at the end of its turn (`chooseBuild` in `src/engine/ai.ts`). It shops for the best value for money against your army as it stands, so it buys anti-air against aircraft, and it saves up for that unit unless it has fewer units than you; then it buys the best it can afford straight away.
+The computer buys at the end of its turn, at each of its factories in turn (`chooseBuild` in `src/engine/ai.ts`). It shops for the best value for money against your army as it stands, so it buys anti-air against aircraft, and it saves up for that unit unless it has fewer units than you; then it buys the best it can afford straight away.
 
 In `npm run sim`, both sides buy, so battles last longer. On Hard a few computer-vs-computer games still end level at the 40-round limit: both sides keep buying rifle squads, and the computer never starts an even trade between two of them.
 
@@ -89,7 +89,7 @@ Every map has oil rigs, `rigs` in its `LEVELS` entry, as `[x, y, owner]` with ow
 - Rigs at sea only go on maps where both factories can build boats; the tests check that, and that infantry from either headquarters can walk to every rig on land.
 - The computer keeps a unit on a rig it is capturing (firing from there when it can), sends its least valued unit onto a free rig when there is nothing worth shooting, marches infantry and boats toward rigs it does not own, and goes after units capturing its own rigs (`keepDrilling`, `takeRig`, `approachField` and `bestAttack` in `src/engine/ai.ts`).
 
-Each side owns one rig near its base, and two more belong to nobody (on Coral coast each side owns one at sea, and four belong to nobody: two at sea, two ashore). The oil made the side that reaches the free rigs first much stronger on some maps, so the free rigs' squares were picked with `npm run sim` to keep the Hard results where they were: player-side wins 6, 5, 5, 3 and 4 of 9.
+Each side owns one rig near its base, and two more belong to nobody (on Coral coast each side owns one at sea, and four belong to nobody: two at sea, two ashore). The oil made the side that reaches the free rigs first much stronger on some maps, so the free rigs' squares were picked with `npm run sim` to keep the Hard results where they were: player-side wins 6, 5, 5, 3 and 4 of 9. Chapters 6 to 10 have their rigs in the same pattern: one each near the bases, and four that belong to nobody.
 
 ## Boats
 
@@ -108,6 +108,20 @@ A factory builds boats only if it has water on a side (up, down or across, not c
 The boat pictures were added with `unit_gunboat`, `unit_missileboat` and `unit_flakboat` in `tools/art/gen.py`. On the map, boats bob on the swell.
 
 **Coral coast** (chapter 5) is the sea battle: open sea with a few islands across the top, and a shore along the bottom with a road between the two headquarters and an inlet that boats can sail down to shell it. Both factories stand on the shore. The two halves are mirror images and both armies have every kind of boat, but Ember also has a second bomber. Without it the side that moves first won 6 of 9 computer-vs-computer games on Hard; with it, 4 of 9 (an extra gunboat or missile boat instead made it 2 of 9).
+
+## Chapters 6 to 10
+
+Each of these has two factories a side: one next to the headquarters, the other further out, where the enemy can reach it. Both build, each at most one unit a turn. The maps are mirror images, left and right, except Granite peaks, which is mirrored top and bottom (Ember in the north).
+
+| Chapter | Map | What it is |
+|---|---|---|
+| 6 | **Twin harbours** (grass) | A northern sea with a bay on each side, and land below with a road between the headquarters. Each side has a factory by its headquarters and a harbour factory on its bay, the only one that builds boats. Two free rigs out at sea, two on land. |
+| 7 | **Granite peaks** (pine) | The mountain map: 46% of the squares are mountains (no other map has more than 19%). Tanks and scout cars keep to two valley roads and the pass that joins them; only infantry can climb to two of the free rigs, in pockets walled in by peaks. |
+| 8 | **Open ocean** (grass) | Boats and aircraft only. Nearly all sea: one small island base a side with both its factories, and seven one-square islands, forest or mountain, to steer round. `buildable` in the level limits both sides' factories to boats, fighters and bombers. All four free rigs are at sea. Without infantry nobody can capture a headquarters, so the battle ends when one side has nothing left. |
+| 9 | **Dune sea** (sand) | Open desert with mesas, two roads across it and a small oasis in the middle. The second factory sits at the end of the southern road. |
+| 10 | **Glacier bay** (snow) | A frozen coast round a deep bay to the south. Each side's second factory is a harbour on the bay; the road runs along the north. Two free rigs on the ice, two in the bay. |
+
+Balance, from `npm run sim` (player-side wins on Hard, out of 9). With identical armies, the side that moves first won 7 of 9 on Twin harbours and Granite peaks, so Ember has a bomber more on Twin harbours (6 of 9) and a tank more on Granite peaks (5 of 9). On Open ocean moving first is a handicap, since the first boat to close in is the first fired on: with identical fleets Azure won 2 of 9, so Azure has a gunboat more (4 of 9). Dune sea (3 of 9) and Glacier bay (4 of 9) needed nothing. Easy and Moderate are 9 of 9 on all five.
 
 ## Repairs
 
@@ -131,8 +145,9 @@ All sounds are made in the browser with the Web Audio API, so there are no audio
 
 Add an entry to `LEVELS` in `src/data/levels.ts`. Map letters:
 `.` field, `=` road, `b` bridge, `f` forest, `M` mountain, `~` water.
-Units are `[type, x, y, team]`, team 0 is you. Each side also needs one headquarters in `buildings`, as `[x, y, team]`, and one factory in `factories`, next to its headquarters and on field or road.
-Boats go on `~`. If either side has boats, give both factories water right next to them, so both can build boats.
+Units are `[type, x, y, team]`, team 0 is you. Each side also needs one headquarters in `buildings`, as `[x, y, team]`, and one or two factories in `factories`, on field or road, at least one of them next to its headquarters (corners count).
+Boats go on `~`. If either side has boats, give each side a factory with water right next to it, so both can build boats.
+To limit what the factories build, list it in `buildable` (Open ocean: boats and aircraft only); the starting units must be on that list too.
 Oil rigs go in `rigs`, as `[x, y, owner]` (owner `null` for nobody's), on open field `.`, or at sea `~` on a map with boats.
 `npm test` tells you if a unit, headquarters or factory is placed where it can't be.
 The new level appears in the battle list by itself, and winning the one before it offers **Next battle**. Run `npm run sim` to see how often each side wins it.
@@ -140,3 +155,5 @@ The new level appears in the battle list by itself, and winning the one before i
 ## Developers
 
 Ridgeline Command is designed and built by **3boys&dad**.
+
+Tested by Irfan

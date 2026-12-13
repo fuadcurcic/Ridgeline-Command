@@ -513,6 +513,25 @@ describe('boats', () => {
     for (const t of UNIT_ORDER) expect(b.canBuild(f, t), t).toBe(UNITS[t].mc !== 'sea');
   });
 
+  it('a level can limit what its factories build: on open sea, boats and aircraft only', () => {
+    const b = new Battle({ ...harbour([['gunboat', 4, 0, 0], ['rifle', 15, 15, 1]]), buildable: ['fighter', 'bomber', 'gunboat'] });
+    b.funds[0] = 1000;
+    const f = b.factoryAt(1, 0)!;
+    for (const t of UNIT_ORDER) expect(b.canBuild(f, t), t).toBe(['fighter', 'bomber', 'gunboat'].includes(t));
+    expect(() => b.build(f, 'tank')).toThrow();
+    b.funds[0] = UNITS.rifle.cost; // enough for a rifle squad, which it cannot build, and for nothing it can
+    expect(b.canBuildAny()).toBe(false);
+  });
+
+  it('a side with two factories can build at both in one turn', () => {
+    const b = new Battle({ ...harbour([['rifle', 0, 4, 0], ['rifle', 15, 15, 1]]), factories: [[1, 0, 0], [4, 3, 0], [10, 5, 1]] });
+    b.funds[0] = 1000;
+    b.build(b.factoryAt(1, 0)!, 'tank');
+    expect(b.canBuildAny()).toBe(true);
+    b.build(b.factoryAt(4, 3)!, 'tank');
+    expect(b.units.filter(u => u.type === 'tank').map(u => [u.x, u.y])).toEqual([[1, 0], [4, 3]]);
+  });
+
   it('gunboats fire on what is next to them, ashore too, and take fire back', () => {
     const b = new Battle(level([sea, open], [['gunboat', 4, 0, 0], ['rifle', 4, 1, 1]]));
     expect(b.attack(b.units[0], b.units[1])).toMatchObject({ dealt: DAMAGE.gunboat.rifle, back: DAMAGE.rifle.gunboat });

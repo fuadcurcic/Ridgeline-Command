@@ -1,6 +1,10 @@
 import { LEVELS, MAP_H, MAP_W } from '../src/data/levels';
 import { BOATS, MOVE_COST, UNITS, type Tile } from '../src/data/rules';
 
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+/** Whether the square at x,y has water right next to it (up, down, left or right): a factory there builds boats. */
+const byTheSea = (map: string[], x: number, y: number) => SIDES.some(([dx, dy]) => map[y + dy]?.[x + dx] === '~');
+
 describe.each(LEVELS.map((l, i) => [i + 1, l] as const))('level %i', (_, level) => {
   it('has a full-size map with known tiles', () => {
     expect(level.map).toHaveLength(MAP_H);
@@ -27,32 +31,40 @@ describe.each(LEVELS.map((l, i) => [i + 1, l] as const))('level %i', (_, level) 
     }
   });
 
-  it('gives both armies units, rocket artillery among them', () => {
+  it('gives both armies units, rocket artillery among them where the factories build it', () => {
     expect(level.units.some(u => u[3] === 0)).toBe(true);
     expect(level.units.some(u => u[3] === 1)).toBe(true);
+    if (level.buildable && !level.buildable.includes('artillery')) return;
     expect(level.units.some(u => u[0] === 'artillery' && u[3] === 0)).toBe(true);
     expect(level.units.some(u => u[0] === 'artillery' && u[3] === 1)).toBe(true);
+  });
+
+  it('starts every unit as something its factories could build', () => {
+    for (const [type] of level.units) if (level.buildable) expect(level.buildable, type).toContain(type);
   });
 });
 
 describe.each(LEVELS.map((l, i) => [i + 1, l] as const))('level %i factories', (_, level) => {
-  it('gives each side one factory, next to its own headquarters, on a free square any ground unit can use', () => {
-    const factories = level.factories ?? [];
-    expect(factories.map(f => f[2]).sort()).toEqual([0, 1]);
-    for (const [x, y, team] of factories) {
+  const factories = level.factories ?? [];
+  it('gives each side one or two factories, one next to its own headquarters, on free squares any ground unit can use', () => {
+    for (const team of [0, 1]) {
+      const own = factories.filter(f => f[2] === team);
+      expect(own.length).toBeGreaterThanOrEqual(1);
+      expect(own.length).toBeLessThanOrEqual(2);
       const [hx, hy] = level.buildings.find(b => b[2] === team)!;
-      expect(Math.max(Math.abs(x - hx), Math.abs(y - hy)), `factory at ${x},${y} is not next to its headquarters`).toBe(1);
+      expect(own.some(([x, y]) => Math.max(Math.abs(x - hx), Math.abs(y - hy)) === 1), `no factory next to headquarters ${hx},${hy}`).toBe(true);
+    }
+    for (const [x, y] of factories) {
       expect('.='.includes(level.map[y][x]), `factory at ${x},${y} on '${level.map[y][x]}'`).toBe(true);
       expect(level.units.some(u => u[1] === x && u[2] === y), `unit on factory at ${x},${y}`).toBe(false);
+      expect(level.buildings.some(b => b[0] === x && b[1] === y), `headquarters on factory at ${x},${y}`).toBe(false);
     }
   });
 
-  it('puts both factories by the sea if either side has boats, so both can build them', () => {
+  it('gives both sides the same number of factories, and a factory by the sea each if either side has boats', () => {
+    expect(factories.filter(f => f[2] === 0).length).toBe(factories.filter(f => f[2] === 1).length);
     if (!level.units.some(u => UNITS[u[0]].mc === 'sea')) return;
-    for (const [x, y] of level.factories ?? []) {
-      const water = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => level.map[y + dy]?.[x + dx] === '~');
-      expect(water.length, `factory at ${x},${y} has no water next to it`).toBeGreaterThan(0);
-    }
+    for (const team of [0, 1]) expect(factories.some(([x, y, t]) => t === team && byTheSea(level.map, x, y)), `team ${team}`).toBe(true);
   });
 });
 
@@ -66,6 +78,41 @@ describe('the sea battle', () => {
   });
 });
 
+describe('the later chapters', () => {
+  const later = LEVELS.slice(5);
+  const mirrored = (l: typeof later[number]) => l.map.every(row => row === [...row].reverse().join(''))
+    || l.map.every((row, y) => row === l.map[l.map.length - 1 - y]);
+
+  it('has five, each a mirror image with two factories a side and armies at most one unit apart', () => {
+    expect(later).toHaveLength(5);
+    for (const l of later) {
+      expect(mirrored(l), l.name).toBe(true);
+      for (const team of [0, 1]) expect(l.factories!.filter(f => f[2] === team), `${l.name} team ${team}`).toHaveLength(2);
+      const army = (team: number) => l.units.filter(u => u[3] === team).map(u => u[0]);
+      const left = [...army(0)];
+      const extra = army(1).filter(t => { const i = left.indexOf(t); if (i < 0) return true; left.splice(i, 1); return false });
+      expect(extra.length + left.length, l.name).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('has a map of open sea for boats and aircraft only, with one-square islands to steer round', () => {
+    const ocean = LEVELS.find(l => l.name === 'Open ocean')!;
+    expect([...ocean.buildable!].sort()).toEqual([...BOATS, 'bomber', 'fighter'].sort());
+    for (const [type] of ocean.units) expect(['sea', 'air']).toContain(UNITS[type].mc);
+    const land = ocean.map.flatMap((row, y) => [...row].map((t, x) => [t, x, y] as const)).filter(([t]) => t !== '~');
+    expect(land.length / (MAP_W * MAP_H)).toBeLessThan(0.15);
+    const islets = land.filter(([, x, y]) => SIDES.every(([dx, dy]) => (ocean.map[y + dy]?.[x + dx] ?? '~') === '~'));
+    expect(islets.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it('has a map of mountains, mostly mountains', () => {
+    const peaks = LEVELS.find(l => l.name === 'Granite peaks')!;
+    const mountains = peaks.map.join('').split('').filter(t => t === 'M').length;
+    expect(mountains / (MAP_W * MAP_H)).toBeGreaterThan(0.4);
+    expect(Math.max(...LEVELS.filter(l => l !== peaks).map(l => l.map.join('').split('M').length - 1))).toBeLessThan(mountains / 2);
+  });
+});
+
 describe.each(LEVELS.map((l, i) => [i + 1, l] as const))('level %i oil rigs', (_, level) => {
   const rigs = level.rigs ?? [];
   it('has oil rigs: each side owns one, and some belong to nobody', () => {
@@ -76,7 +123,7 @@ describe.each(LEVELS.map((l, i) => [i + 1, l] as const))('level %i oil rigs', (_
 
   it('puts every rig on open field, or at sea only where both sides can build boats, on a square of its own', () => {
     const taken = new Set([...level.units, ...level.buildings.map(b => [, ...b]), ...(level.factories ?? []).map(f => [, ...f])].map(u => `${u[1]},${u[2]}`));
-    const seaFactories = (level.factories ?? []).every(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => level.map[y + dy]?.[x + dx] === '~'));
+    const seaFactories = [0, 1].every(team => (level.factories ?? []).some(([x, y, t]) => t === team && byTheSea(level.map, x, y)));
     for (const [x, y] of rigs) {
       const t = level.map[y]?.[x];
       expect(t === '.' || (t === '~' && seaFactories), `rig at ${x},${y} on '${t}'`).toBe(true);

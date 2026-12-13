@@ -24,12 +24,10 @@ describe('computer opponent', () => {
     expect(a.target).toBeUndefined();
   });
 
-  it('only ever makes legal moves through a whole battle', () => {
-    for (const level of LEVELS) {
-      const b = new Battle(level);
-      for (let i = 0; i < 80 && b.winner() === null; i++) playTurn(b); // move() and attack() throw on illegal actions
-      expect(b.round).toBeGreaterThan(1);
-    }
+  it.each(LEVELS.map(l => [l.name, l] as const))('only ever makes legal moves through a whole battle on %s', (_, level) => {
+    const b = new Battle(level);
+    for (let i = 0; i < 80 && b.winner() === null; i++) playTurn(b); // move() and attack() throw on illegal actions
+    expect(b.round).toBeGreaterThan(1);
   });
 });
 

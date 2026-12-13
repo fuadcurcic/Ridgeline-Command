@@ -515,7 +515,7 @@ function openShop(f: Factory) {
   clearSelection(); phase = 'idle'; updatePanel();
   const funds = battle.funds[f.team], port = battle.docks(f).length > 0;
   const back = closeOverlay;
-  const items = UNIT_ORDER.filter(t => port || !isSea(t)).map(t => {
+  const items = battle.buildable.filter(t => port || !isSea(t)).map(t => {
     const S = UNITS[t], short = S.cost - funds, blocked = !battle.launchSpot(f, t);
     return [S.name, () => { back(); buy(f, t) }, short > 0 ? `$${S.cost} · $${short} short` : blocked ? `$${S.cost} · no free water` : `$${S.cost}`,
       { disabled: short > 0 || blocked, icon: unitIcon(t, f.team, 20) }] as OverlayAction;

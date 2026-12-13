@@ -57,6 +57,8 @@ export class Battle {
   units: Unit[];
   buildings: Building[];
   factories: Factory[];
+  /** What its factories can build (Level.buildable): every kind of unit unless the level says otherwise. */
+  buildable: UnitType[];
   rigs: Rig[];
   /** The oil rigs whose capture moved on, stopped or finished in the last endTurn(), for the battle log. */
   rigNews: Rig[] = [];
@@ -74,6 +76,7 @@ export class Battle {
     this.units = level.units.map(([type, x, y, team]) => ({ id: this.nextId++, type, team, x, y, hp: UNITS[type].health, done: false }));
     this.buildings = level.buildings.map(([x, y, team]) => ({ x, y, team, progress: 0, by: null }));
     this.factories = (level.factories ?? []).map(([x, y, team]) => ({ x, y, team }));
+    this.buildable = level.buildable ?? UNIT_ORDER;
     this.rigs = (level.rigs ?? []).map(([x, y, team]) => ({ x, y, team, progress: 0, by: null }));
   }
 
@@ -111,11 +114,12 @@ export class Battle {
 
   /**
    * Where a new `type` from factory `f` would go, or null if it cannot go anywhere now. Nothing is built while a unit
-   * stands on the factory. Land units and aircraft go on the factory; boats on its first free water square (east,
-   * west, south, north), and a factory away from the sea builds none.
+   * stands on the factory, nor what the level does not let its factories build (buildable). Land units and aircraft go
+   * on the factory; boats on its first free water square (east, west, south, north), and a factory away from the sea
+   * builds none.
    */
   launchSpot(f: Factory, type: UnitType): { x: number; y: number } | null {
-    if (this.unitAt(f.x, f.y)) return null;
+    if (this.unitAt(f.x, f.y) || !this.buildable.includes(type)) return null;
     if (UNITS[type].mc !== 'sea') return { x: f.x, y: f.y };
     return this.docks(f).find(p => !this.unitAt(p.x, p.y)) ?? null;
   }
