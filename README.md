@@ -1,6 +1,6 @@
 # Ridgeline Command
 
-A turn-based army tactics game for the browser, written in TypeScript.
+A turn-based army tactics game for the browser, written in TypeScript. Two kinds of battle: ten **skirmish** battles, even fights against the computer or a friend on the same screen, and **campaign** missions, where you attack the computer's defences (see Campaign).
 
 ## Getting started in VS Code
 
@@ -54,7 +54,7 @@ The engine is separate from the screen, so the tests and the simulator play real
 1. Change numbers in `src/data/rules.ts` (for example a tank's `health`, or `DAMAGE.car.bomber`, what a scout car does to a bomber). Every hit takes exactly the `DAMAGE[shooter][target]` number off the target, and 0 means it can't hit; terrain only changes movement.
 2. `npm run matchups` shows the new damage table.
 3. `npm run sim` replays every level to show whether a side now wins too easily.
-4. `npm test` checks the core rules still hold (for example scout cars hit aircraft hardest, and the defender fires back).
+4. `npm test` checks the core rules still hold (for example scout cars and flak boats always deal an aircraft more than they take back, rocket teams hit vehicles harder than infantry, and the defender fires back).
 
 ## Difficulty
 
@@ -74,7 +74,7 @@ In `npm run sim`, both sides buy, so battles last longer. On Hard a few computer
 
 ## Rocket artillery
 
-A truck with a pod of rockets that fires from a distance: `range: [2, 6]` in its `UNITS` entry in `src/data/rules.ts`, counted like moves (across plus up and down). It costs as much as a tank ($200) and has 40 health. Each hit takes half the full health off any ground unit, so 50 off a tank, and it cannot hit aircraft. A tank, scout car, fighter or bomber destroys it in one hit; rifle squads, rocket teams and other rocket artillery take half its health (all in `DAMAGE`).
+A truck with a pod of rockets that fires from a distance: `range: [2, 6]` in its `UNITS` entry in `src/data/rules.ts`, counted like moves (across plus up and down). It costs as much as a tank ($200) and has 40 health. Each hit takes half the full health off any ground unit, so 50 off a tank, and it cannot hit aircraft. A tank, scout car, fighter or bomber destroys it in one hit; rocket teams take 30 off it, rifle squads and other rocket artillery half its health (all in `DAMAGE`).
 
 It fires only from where it starts its turn: it can move or fire, not both (the engine marks a unit `moved` when it moves, and `targetsFrom` gives rocket artillery no targets then). Nothing fires back at it, and it never fires back (`forecast` in `src/engine/battle.ts`). Any unit with a farthest range above 1 follows these rules (`isRanged`), so a second ranged unit needs only its numbers.
 
@@ -101,13 +101,13 @@ Three boats sail on open water (`~`) only: `mc: 'sea'` in `src/data/rules.ts`, w
 | Missile boat | 50 | $225 | Fires 2 to 6 squares away, at sea or ashore, and hits like rocket artillery (half the target's full health, 50 off a tank). It follows the same ranged rules: move or fire, not both, and nothing fires back. Cannot hit aircraft. |
 | Flak boat | 70 | $150 | Anti-aircraft: 55 off a fighter, 60 off a bomber, so two hits bring either down, harder than anything else hits them. Only 10–20 to everything else. |
 
-Land units can hit a boat next to the shore (rifles 10, rocket teams and tanks 30), rocket artillery hits boats for half their health, and bombers hit them for 40.
+Land units can hit a boat next to the shore (rifles 10, tanks 30, rocket teams 40), rocket artillery hits boats for half their health, and bombers hit them for 40.
 
 A factory builds boats only if it has water on a side (up, down or across, not corner to corner): `docks` in `src/engine/battle.ts`. The new boat goes on the first free one of those squares (`launchSpot`), and a unit standing on the factory still blocks everything. The shop lists boats only at such a factory, and greys them out while the water next to it is taken. The computer buys boats the same way; it values any unit only by the enemies it could ever reach, so it does not buy tanks against boats out at sea or boats against an army far inland (`inReach` in `src/engine/ai.ts`). Aircraft count as in reach, both ways, since they fly over land and sea alike.
 
 The boat pictures were added with `unit_gunboat`, `unit_missileboat` and `unit_flakboat` in `tools/art/gen.py`. On the map, boats bob on the swell.
 
-**Coral coast** (chapter 5) is the sea battle: open sea with a few islands across the top, and a shore along the bottom with a road between the two headquarters and an inlet that boats can sail down to shell it. Both factories stand on the shore. The two halves are mirror images and both armies have every kind of boat, but Ember also has a second bomber. Without it the side that moves first won 6 of 9 computer-vs-computer games on Hard; with it, 4 of 9 (an extra gunboat or missile boat instead made it 2 of 9).
+**Coral coast** (chapter 5) is the sea battle: open sea with a few islands across the top, and a shore along the bottom with a road between the two headquarters and an inlet that boats can sail down to shell it. Both factories stand on the shore. The two halves are mirror images and both armies have every kind of boat, but Ember also has a second bomber. Without it the side that moves first won 6 of 9 computer-vs-computer games on Hard; with it, 4 of 9 (an extra gunboat or missile boat instead made it 2 of 9). After the damage changes (see Damage rules) the second bomber starts at 18,14, which keeps it at 4 of 9.
 
 ## Chapters 6 to 10
 
@@ -123,6 +123,34 @@ Each of these has two factories a side: one next to the headquarters, the other 
 
 Balance, from `npm run sim` (player-side wins on Hard, out of 9). With identical armies, the side that moves first won 7 of 9 on Twin harbours and Granite peaks, so Ember has a bomber more on Twin harbours (6 of 9) and a tank more on Granite peaks (5 of 9). On Open ocean moving first is a handicap, since the first boat to close in is the first fired on: with identical fleets Azure won 2 of 9, so Azure has a gunboat more (4 of 9). Dune sea (3 of 9) and Glacier bay (4 of 9) needed nothing. Easy and Moderate are 9 of 9 on all five.
 
+## Damage rules
+
+Two rules hold across the whole `DAMAGE` table in `src/data/rules.ts`, and tests keep them:
+
+- **Anti-aircraft wins against aircraft.** A scout car or flak boat always takes more off a fighter or bomber than the aircraft takes off it, so it comes out ahead whoever fires first. Scout cars deal 40 to aircraft (they dealt 35) and bombers deal 20 to scout cars (they dealt 35, so a scout car attacking a bomber used to trade evenly). Flak boats already won: 55 and 60 dealt, 10 and 40 taken back.
+- **Rocket teams are anti-tank.** They deal 40 to scout cars, tanks and every boat, 30 to rocket artillery, and 25 to infantry (it was 30 to everything but rocket artillery, which took 20). Against infantry that still means two hits to destroy a rifle squad or rocket team. They still cannot hit aircraft.
+
+Difficulty still scales the computer's hits, so on Easy an enemy scout car firing on your bomber deals 20 and takes 20 back.
+
+The change moved some Hard results of `npm run sim`, so a few starting squares moved to bring them back (player-side wins of 9, before the change, after it, and now): Frozen line 3, 0, 3 (Ember's extra rocket team at 8,6 is a scout car instead), Coral coast 4, 0, 4 (Ember's second bomber at 18,14), Red canyon 5, 3, 6 (Azure's rocket artillery at 5,9), Twin harbours 6, 4, 6 (Ember's rocket artillery at 19,10), Granite peaks 5, 7, 5 (Ember's rocket artillery at 4,2). The rest stayed within one: River crossing 5, Pine valley 5, Open ocean 4, Dune sea 3, Glacier bay 5. Easy and Moderate are 9 of 9 everywhere except Frozen line (8 and 7).
+
+## Campaign
+
+Campaign missions are played against the computer only, and you attack. Pick **Campaign** above the battle list. Missions are numbered apart from skirmish battles, and the opponent drop-down is fixed to the computer.
+
+- The computer has the only headquarters and the bigger army, dug in round it. You have a factory where you start and no headquarters. Win by capturing its headquarters or destroying its army; lose if your army is destroyed.
+- **How the computer defends** (`postOf`, `ZONE` in `src/engine/ai.ts`): each unit it starts with guards the square it started on (`Battle.posts`). It only moves to squares within `ZONE` (4) squares of its post, fires on whatever it can reach from there, and goes back to its post when no enemy is that close. Pull one group out at a time, or shell it from beyond its zone with rocket artillery. If your infantry gets onto its headquarters, every unit leaves its post to save it. Units it builds during the battle have no post and come after you as in a skirmish.
+- Both sides get the usual income and can take oil rigs.
+
+| Mission | Map | What it is |
+|---|---|---|
+| 1 | **River line** (pine) | You start in the north-west corner. A river winds from the west edge to the east edge with four bridges, and Ember holds everything south and east of it: a group with rocket artillery behind each bridge, a reserve, and its headquarters in the far south-east corner. 13 units against 20. |
+| 2 | **Delta landing** (grass) | Four islands round a central bay, joined by four bridges. You land on the south-east island with boats in the bay; Ember holds the other three, with its headquarters on the north-west one and boats of its own. Your factory by the bay builds boats; so does Ember's harbour factory. 14 units against 23. |
+
+The maps take their layout idea (a corner to attack from, a river or islands with bridges, a defender spread over the rest) from screenshots of another game; the art is this game's own.
+
+Balance, from `npm run sim` (the attacker's wins out of 9, computer vs computer): River line Easy 9, Moderate 8, Hard 1; Delta landing Easy 9, Moderate 7, Hard 0. The computer is a poor attacker against dug-in defenders, since it sends units in a few at a time, so a person who masses their army and uses rocket artillery's range does much better. Hard is meant to be hard.
+
 ## Repairs
 
 A hurt unit can be repaired with its side's funds. Right-click it (or select it and press **R**, or use the **Repair** button in the Selected box) and pick a half repair (half its full health back) or a full repair. The price is `REPAIR_SHARE` (0.5, in `src/data/rules.ts`) of the unit's price for each point of health put back, rounded up to $5, so a full repair always costs less than a new unit: at most half its price. For example, a battle tank that has lost 60 health is fully repaired for $60. The half repair is only offered when it is missing more than half its health and the half is cheaper. A repair is the unit's turn: it can move first (after a move a hurt unit waits, so you can repair it or press Hold), but it cannot fire afterwards. In the engine: `repairCost`, `repairOptions`, `canRepair` and `repair` in `src/engine/battle.ts`.
@@ -131,7 +159,7 @@ The computer repairs too (`withRepair` in `src/engine/ai.ts`): a unit at half he
 
 ## Screen layout
 
-The side panel, from the top: whose turn it is and each side's units and funds, the **End turn** button (always near the top of the screen, glowing once every unit has moved), Next unit and Hold, the overview of the whole battlefield, the Selected box, then Sound, Restart battle and Clear saved progress. Under the map: the battle list (one drop-down, so it stays small as battlefields are added), opponent and difficulty, and beside them the battle log. The Selected box and the battle log stretch so the two columns end level, with the field manual straight after (see `.game` in `src/styles.css`). On narrow screens it all stacks: map, side panel, then the settings and log.
+The side panel, from the top: whose turn it is and each side's units and funds, the **End turn** button (always near the top of the screen, glowing once every unit has moved), Next unit and Hold, the overview of the whole battlefield, the Selected box, then Sound, Restart battle and Clear saved progress. Under the map: skirmish or campaign, the battle list for that set (one drop-down, so it stays small as battlefields are added), opponent (fixed to the computer in a campaign mission) and difficulty, and beside them the battle log. The Selected box and the battle log stretch so the two columns end level, with the field manual straight after (see `.game` in `src/styles.css`). On narrow screens it all stacks: map, side panel, then the settings and log.
 
 ## Saving
 
@@ -150,7 +178,8 @@ Boats go on `~`. If either side has boats, give each side a factory with water r
 To limit what the factories build, list it in `buildable` (Open ocean: boats and aircraft only); the starting units must be on that list too.
 Oil rigs go in `rigs`, as `[x, y, owner]` (owner `null` for nobody's), on open field `.`, or at sea `~` on a map with boats.
 `npm test` tells you if a unit, headquarters or factory is placed where it can't be.
-The new level appears in the battle list by itself, and winning the one before it offers **Next battle**. Run `npm run sim` to see how often each side wins it.
+For a campaign mission add `campaign: true`: then only the computer (team 1) has a headquarters, the attacker (team 0) has a factory but no headquarters, and the computer's army should be the bigger one (the tests check all three).
+Add new levels at the end of `LEVELS`: battles won are saved by their place in the list. The new level appears in its set's battle list by itself, numbered within that set, and winning the one before it offers **Next battle** (or **Next mission**). Run `npm run sim` to see how often each side wins it.
 
 ## Developers
 

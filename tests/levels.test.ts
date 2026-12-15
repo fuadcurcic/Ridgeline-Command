@@ -1,4 +1,4 @@
-import { LEVELS, MAP_H, MAP_W } from '../src/data/levels';
+import { LEVELS, MAP_H, MAP_W, levelsIn, setOf } from '../src/data/levels';
 import { BOATS, MOVE_COST, UNITS, type Tile } from '../src/data/rules';
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -23,8 +23,8 @@ describe.each(LEVELS.map((l, i) => [i + 1, l] as const))('level %i', (_, level) 
     }
   });
 
-  it('gives each side one headquarters, on open ground infantry can stand on, not under a unit', () => {
-    expect(level.buildings.map(b => b[2]).sort()).toEqual([0, 1]);
+  it('gives each side one headquarters (in a campaign mission only the defending computer), on open ground infantry can stand on, not under a unit', () => {
+    expect(level.buildings.map(b => b[2]).sort()).toEqual(level.campaign ? [1] : [0, 1]);
     for (const [x, y] of level.buildings) {
       expect(MOVE_COST.foot[level.map[y][x] as Tile], `headquarters at ${x},${y}`).toBeGreaterThan(0);
       expect(level.units.some(u => u[1] === x && u[2] === y), `unit on headquarters at ${x},${y}`).toBe(false);
@@ -46,12 +46,14 @@ describe.each(LEVELS.map((l, i) => [i + 1, l] as const))('level %i', (_, level) 
 
 describe.each(LEVELS.map((l, i) => [i + 1, l] as const))('level %i factories', (_, level) => {
   const factories = level.factories ?? [];
-  it('gives each side one or two factories, one next to its own headquarters, on free squares any ground unit can use', () => {
+  it('gives each side one or two factories, one next to its own headquarters if it has one, on free squares any ground unit can use', () => {
     for (const team of [0, 1]) {
       const own = factories.filter(f => f[2] === team);
       expect(own.length).toBeGreaterThanOrEqual(1);
       expect(own.length).toBeLessThanOrEqual(2);
-      const [hx, hy] = level.buildings.find(b => b[2] === team)!;
+      const hq = level.buildings.find(b => b[2] === team);
+      if (!hq) continue;
+      const [hx, hy] = hq;
       expect(own.some(([x, y]) => Math.max(Math.abs(x - hx), Math.abs(y - hy)) === 1), `no factory next to headquarters ${hx},${hy}`).toBe(true);
     }
     for (const [x, y] of factories) {
@@ -61,9 +63,14 @@ describe.each(LEVELS.map((l, i) => [i + 1, l] as const))('level %i factories', (
     }
   });
 
-  it('gives both sides the same number of factories, and a factory by the sea each if either side has boats', () => {
+  it('gives both sides the same number of factories, and a factory by the sea each if either side has boats (a campaign mission: a side that has boats)', () => {
+    const boats = (team: number) => level.units.some(u => u[3] === team && UNITS[u[0]].mc === 'sea');
+    if (level.campaign) {
+      for (const team of [0, 1]) if (boats(team)) expect(factories.some(([x, y, t]) => t === team && byTheSea(level.map, x, y)), `team ${team}`).toBe(true);
+      return;
+    }
     expect(factories.filter(f => f[2] === 0).length).toBe(factories.filter(f => f[2] === 1).length);
-    if (!level.units.some(u => UNITS[u[0]].mc === 'sea')) return;
+    if (!boats(0) && !boats(1)) return;
     for (const team of [0, 1]) expect(factories.some(([x, y, t]) => t === team && byTheSea(level.map, x, y)), `team ${team}`).toBe(true);
   });
 });
@@ -73,13 +80,53 @@ describe('the sea battle', () => {
   it('gives both sides the same army on mirror-image shores, and Ember a second bomber', () => {
     for (const row of coast.map) expect(row).toBe([...row].reverse().join(''));
     const side = (team: number) => coast.units.filter(u => u[3] === team).map(([t, x, y]) => `${t} ${team ? 19 - x : x},${y}`).sort();
-    expect(side(1)).toEqual([...side(0), 'bomber 0,12'].sort());
+    expect(side(1)).toEqual([...side(0), 'bomber 1,14'].sort());
     for (const t of BOATS) expect(coast.units.some(u => u[0] === t), t).toBe(true); // every kind of boat
   });
 });
 
+describe('the two sets of levels', () => {
+  it('has ten skirmish battles first, then the campaign missions, numbered apart', () => {
+    expect(levelsIn('skirmish')).toEqual([...Array(10).keys()]);
+    expect(levelsIn('campaign').length).toBeGreaterThanOrEqual(2);
+    expect(levelsIn('campaign').every(i => i >= 10)).toBe(true); // saved wins are by place in LEVELS: new ones go at the end
+    expect(LEVELS.map(setOf).filter(s => s === 'campaign')).toHaveLength(levelsIn('campaign').length);
+  });
+});
+
+describe.each(levelsIn('campaign').map(i => [LEVELS[i].name, LEVELS[i]] as const))('campaign mission %s', (_, level) => {
+  const army = (team: number) => level.units.filter(u => u[3] === team);
+  const cost = (team: number) => army(team).reduce((s, u) => s + UNITS[u[0]].cost, 0);
+
+  it('gives the defending computer a bigger army than the attacker, and the attacker a factory but no headquarters', () => {
+    expect(army(1).length).toBeGreaterThan(army(0).length);
+    expect(cost(1)).toBeGreaterThan(cost(0));
+    expect(level.buildings.some(b => b[2] === 0)).toBe(false);
+    expect((level.factories ?? []).some(f => f[2] === 0)).toBe(true);
+  });
+
+  it('lets infantry from the attacker\'s factory walk to the enemy headquarters', () => {
+    const [fx, fy] = level.factories!.find(f => f[2] === 0)!, [hx, hy] = level.buildings[0];
+    const seen = new Set([`${fx},${fy}`]), queue = [[fx, fy]];
+    while (queue.length) {
+      const [x, y] = queue.pop()!;
+      for (const [dx, dy] of SIDES) {
+        const t = level.map[y + dy]?.[x + dx];
+        if (t && MOVE_COST.foot[t as Tile] && !seen.has(`${x + dx},${y + dy}`)) { seen.add(`${x + dx},${y + dy}`); queue.push([x + dx, y + dy]) }
+      }
+    }
+    expect(seen.has(`${hx},${hy}`)).toBe(true);
+  });
+
+  it('starts the attackers together in one corner, away from the enemy headquarters', () => {
+    const [hx, hy] = level.buildings[0];
+    const near = (u: typeof level.units[number]) => Math.abs(u[1] - hx) + Math.abs(u[2] - hy);
+    expect(Math.min(...army(0).map(near))).toBeGreaterThan(Math.max(MAP_W, MAP_H) - 2);
+  });
+});
+
 describe('the later chapters', () => {
-  const later = LEVELS.slice(5);
+  const later = levelsIn('skirmish').slice(5).map(i => LEVELS[i]);
   const mirrored = (l: typeof later[number]) => l.map.every(row => row === [...row].reverse().join(''))
     || l.map.every((row, y) => row === l.map[l.map.length - 1 - y]);
 

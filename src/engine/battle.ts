@@ -68,12 +68,21 @@ export class Battle {
   round = 1;
   /** The side whose headquarters was captured, which loses the battle. */
   lost: Team | null = null;
+  /** The side that defends: the computer's (team 1) in a campaign mission (Level.campaign), nobody in a skirmish. */
+  readonly defender: Team | null;
+  /**
+   * Where each unit the defender starts with stands guard: its square at the start of the battle, by unit id. Units
+   * built later have none. Ids carry over into a saved battle, so these stay right after restore().
+   */
+  readonly posts = new Map<number, { x: number; y: number }>();
   private nextId = 1;
 
   /** `difficulty` scales the damage team 1 (the computer) deals. Use 'hard' for two players: no scaling. */
   constructor(level: Level, readonly difficulty: Difficulty = 'hard') {
     this.map = level.map;
     this.units = level.units.map(([type, x, y, team]) => ({ id: this.nextId++, type, team, x, y, hp: UNITS[type].health, done: false }));
+    this.defender = level.campaign ? 1 : null;
+    for (const u of this.units) if (u.team === this.defender) this.posts.set(u.id, { x: u.x, y: u.y });
     this.buildings = level.buildings.map(([x, y, team]) => ({ x, y, team, progress: 0, by: null }));
     this.factories = (level.factories ?? []).map(([x, y, team]) => ({ x, y, team }));
     this.buildable = level.buildable ?? UNIT_ORDER;

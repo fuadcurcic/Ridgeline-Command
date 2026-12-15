@@ -34,7 +34,8 @@
   <div class="below" id="below">
     <div class="box">
       <h3>Battle</h3>
-      <select id="lv" aria-label="Battlefield"></select>
+      <select id="set" aria-label="Kind of battle"><option value="skirmish">Skirmish: you against the computer or a friend</option><option value="campaign">Campaign: attack the computer's defences</option></select>
+      <div style="margin-top:8px"><select id="lv" aria-label="Battlefield"></select></div>
       <div style="margin-top:8px"><select id="mode" aria-label="Opponent"><option value="ai">Opponent: computer</option><option value="2p">Opponent: friend, same screen</option></select></div>
       <div style="margin-top:8px"><select id="diff" aria-label="Difficulty"></select></div>
       <p class="hint" id="prog" style="margin-top:8px"></p>
@@ -73,6 +74,7 @@
         <li>Rocket artillery fires from 2 to 6 squares away, counted like moves, so nothing fires back at it. Select it to see its range in red, and the enemies it can hit ringed. It fires only from where it starts its turn: it can move or fire, not both. It cannot hit aircraft or a unit right next to it, and one hit from a tank, scout car or aircraft destroys it, so keep it behind your lines. Click an enemy's rocket artillery to see where it can hit.</li>
         <li>Boats sail on open water only, never onto land or under a bridge. A factory with water right next to it builds boats as well as land units and aircraft: a new boat goes on a free water square beside the factory. On Open ocean the factories build boats and aircraft only. Gunboats fire at whatever is next to them, other boats or units on the shore. Missile boats fire from 2 to 6 squares away, at sea or ashore, like rocket artillery: they can move or fire, not both, and nothing fires back. Flak boats are anti-aircraft ships: two hits bring down any fighter or bomber, but they are weak against everything else.</li>
         <li>Each side has a headquarters: the building with a star, flying its side's flag. A rifle squad or rocket team that ends 3 turns in a row on the enemy's headquarters captures it. Win by capturing theirs or by destroying every enemy unit. Any of your units standing on your own headquarters keeps enemy infantry off it.</li>
+        <li>There are two kinds of battle, chosen under the map. Skirmish battles are even fights, against the computer or a friend on the same screen. Campaign missions are against the computer only, and you attack: it holds a bigger army dug in round its headquarters, and you have no headquarters, only a factory. Each unit the computer starts with guards the ground round where it stands, about <span id="zone">4</span> squares: it fights whatever comes that close, then goes back to its post. What it builds during the battle comes looking for you. Take its headquarters or destroy its army; lose your whole army and the mission fails.</li>
       </ol>
     </div>
   </div>

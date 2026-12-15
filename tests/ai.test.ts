@@ -1,5 +1,5 @@
 import { Battle, canHit, distance, key } from '../src/engine/battle';
-import { applyAction, chooseBuild, danger, nextAction, playTurn } from '../src/engine/ai';
+import { ZONE, applyAction, chooseBuild, danger, nextAction, playTurn } from '../src/engine/ai';
 import { LEVELS } from '../src/data/levels';
 import { MAP_H, MAP_W, type Level } from '../src/data/levels';
 import { UNITS } from '../src/data/rules';
@@ -241,5 +241,66 @@ describe('computer opponent and oil rigs', () => {
     b.endTurn();
     expect(b.rigProgress(b.rigAt(10, 5)!)).toBe(1);
     expect(nextAction(b)?.target).toMatchObject({ x: 10, y: 5 });
+  });
+});
+
+describe('computer opponent defending a campaign mission', () => {
+  // The computer plays Ember (team 1) and defends: each unit it starts with guards its starting square. Its
+  // headquarters is at 18,8 and its factory at 18,9; Azure has neither.
+  const mission = (units: Level['units']): Level => ({ ...lvl(units, [[18, 8, 1]]), factories: [[1, 1, 0], [18, 9, 1]], campaign: true });
+  const enemyTurn = (b: Battle) => { b.endTurn(); return b };
+
+  it('posts every unit it starts with on its starting square, and no Azure unit', () => {
+    const b = new Battle(mission([['tank', 2, 8, 0], ['tank', 12, 8, 1], ['rifle', 13, 9, 1]]));
+    expect(b.defender).toBe(1);
+    expect([...b.posts.values()]).toEqual([{ x: 12, y: 8 }, { x: 13, y: 9 }]);
+    expect(new Battle(lvl([['tank', 2, 8, 0], ['tank', 12, 8, 1]])).posts.size).toBe(0); // a skirmish has no posts
+  });
+
+  it('holds its post while no enemy is near', () => {
+    const b = enemyTurn(new Battle(mission([['tank', 2, 8, 0], ['tank', 12, 8, 1]])));
+    expect(nextAction(b)).toBeNull();
+    expect(b.units[1]).toMatchObject({ x: 12, y: 8, done: true });
+  });
+
+  it('fires on an enemy that comes within reach of its zone', () => {
+    const b = enemyTurn(new Battle(mission([['tank', 9, 8, 0], ['tank', 12, 8, 1]])));
+    const a = nextAction(b)!;
+    expect(a.target?.type).toBe('tank');
+    expect(distance(a, { x: 12, y: 8 })).toBeLessThanOrEqual(ZONE);
+  });
+
+  it('does not chase an enemy out of its zone, and goes back to its post', () => {
+    const b = new Battle(mission([['tank', 6, 8, 0], ['tank', 12, 8, 1]]));
+    b.units[1].x = 9; // it has come forward; the Azure tank can only be hit from 7,8, five squares from its post
+    enemyTurn(b);
+    const a = nextAction(b)!;
+    expect(a.target).toBeUndefined();
+    expect(a.x).toBeGreaterThan(9);
+  });
+
+  it('leaves its post to save its headquarters', () => {
+    const b = new Battle(mission([['rifle', 18, 8, 0], ['tank', 12, 8, 1]]));
+    enemyTurn(b); // the rifle squad has ended a turn on Ember's headquarters
+    const a = nextAction(b)!;
+    expect(a.x).toBeGreaterThan(12);
+  });
+
+  it('sends what it builds after the enemy, as in a skirmish', () => {
+    const b = enemyTurn(new Battle(mission([['tank', 2, 8, 0], ['tank', 12, 8, 1]])));
+    b.funds[1] = UNITS.tank.cost;
+    const built = b.build(b.factoryAt(18, 9)!, 'tank');
+    b.endTurn(); b.endTurn(); // round 2: it can move now
+    playTurn(b);
+    expect(b.units.find(u => u.id === built.id)!.x).toBeLessThan(18);
+    expect(b.units[1]).toMatchObject({ x: 12, y: 8 });
+  });
+
+  it('keeps its posts in a saved battle', () => {
+    const b = new Battle(mission([['tank', 2, 8, 0], ['tank', 12, 8, 1]]));
+    b.units[1].x = 10;
+    const again = new Battle(mission([['tank', 2, 8, 0], ['tank', 12, 8, 1]]));
+    again.restore(b.snapshot());
+    expect(again.posts.get(again.units[1].id)).toEqual({ x: 12, y: 8 });
   });
 });

@@ -1,4 +1,4 @@
-import { Battle, canHit, isAir, isRanged, key, repairCost } from '../src/engine/battle';
+import { Battle, canHit, isAir, isRanged, isSea, key, repairCost } from '../src/engine/battle';
 import { MAP_H, MAP_W, type Level } from '../src/data/levels';
 import { CAPTURE_TURNS, DAMAGE, DIFFICULTY, DIFFICULTY_ORDER, INCOME, OIL_INCOME, REPAIR_SHARE, RIG_CAPTURE_TURNS, STARTING_FUNDS, UNITS, UNIT_ORDER, type Team, type UnitType } from '../src/data/rules';
 
@@ -81,6 +81,28 @@ describe('combat', () => {
     expect(canHit('fighter', 'tank')).toBe(true);
     expect(DAMAGE.fighter.tank).toBeLessThan(DAMAGE.fighter.bomber);
     expect(DAMAGE.fighter.rifle).toBeLessThan(DAMAGE.fighter.fighter);
+  });
+
+  it('anti-aircraft (scout cars, flak boats) deals an aircraft more than it takes back, whoever fires first', () => {
+    for (const aa of ['car', 'flakboat'] as UnitType[]) for (const plane of UNIT_ORDER.filter(isAir)) {
+      expect(DAMAGE[aa][plane], `${aa} on ${plane}`).toBeGreaterThan(DAMAGE[plane][aa]);
+      const map = aa === 'flakboat' ? ['~~~~~~'] : [open];
+      for (const [first, second] of [[aa, plane], [plane, aa]]) {
+        const b = new Battle(level(map, [[first, 0, 0, 0], [second, 1, 0, 1]]));
+        const f = b.forecast(b.units[0], b.units[1]);
+        const [toAA, toPlane] = first === aa ? [f.back, f.dealt] : [f.dealt, f.back];
+        expect(toPlane, `${first} fires on ${second}`).toBeGreaterThan(toAA);
+      }
+    }
+  });
+
+  it('rocket teams hit every vehicle and boat harder than infantry, and still cannot reach aircraft', () => {
+    const infantry = UNIT_ORDER.filter(t => UNITS[t].mc === 'foot');
+    const worstOnInfantry = Math.max(...infantry.map(t => DAMAGE.rocket[t]));
+    for (const t of UNIT_ORDER.filter(t => UNITS[t].mc === 'wheel' || UNITS[t].mc === 'tread' || isSea(t))) {
+      expect(DAMAGE.rocket[t], t).toBeGreaterThan(worstOnInfantry);
+    }
+    for (const t of UNIT_ORDER.filter(isAir)) expect(DAMAGE.rocket[t], t).toBe(0);
   });
 
   it('some weapons still cannot reach aircraft', () => {
@@ -440,9 +462,9 @@ describe('rocket artillery', () => {
     expect(DAMAGE.artillery.tank).toBe(50);
   });
 
-  it('tanks, scout cars and aircraft destroy it in one hit; everything else takes half its health', () => {
+  it('tanks, scout cars and aircraft destroy it in one hit, rocket teams take 30 off it, everything else half its health', () => {
     const oneHit: UnitType[] = ['tank', 'car', 'fighter', 'bomber'];
-    for (const t of UNIT_ORDER) expect(DAMAGE[t].artillery, t).toBe(UNITS.artillery.health / (oneHit.includes(t) ? 1 : 2));
+    for (const t of UNIT_ORDER) expect(DAMAGE[t].artillery, t).toBe(t === 'rocket' ? 30 : UNITS.artillery.health / (oneHit.includes(t) ? 1 : 2));
   });
 
   it('nothing fires back at it, and it never fires back', () => {

@@ -21,6 +21,8 @@ const styles: Record<string, AiTuning> = {
   careful: { ...DEFAULT_AI, caution: 1.3 },
 };
 
+/** "3. Red canyon", or "11. River line (campaign)": the level's place in LEVELS, which `npm run sim -- 11` takes. */
+const label = (i: number) => `${i + 1}. ${LEVELS[i].name}${LEVELS[i].campaign ? ' (campaign)' : ''}`;
 type Row = { level: string; you: string; enemy: string; winner: string; rounds: number; survivors: string };
 function play(difficulty: Difficulty): Row[] {
   const rows: Row[] = [];
@@ -31,7 +33,7 @@ function play(difficulty: Difficulty): Row[] {
       while (b.winner() === null && b.round <= MAX_ROUNDS) playTurn(b, b.turn === 0 ? blueAi : redAi);
       const w = b.winner();
       rows.push({
-        level: `${i + 1}. ${level.name}`, you: blue, enemy: red,
+        level: label(i), you: blue, enemy: red,
         winner: (w === 0 ? 'you' : w === 1 ? 'enemy' : 'draw') + (b.lost !== null ? ' (HQ)' : ''), // (HQ): won by capturing the headquarters
         rounds: Math.min(b.round, MAX_ROUNDS),
         survivors: b.units.map(u => `${u.team ? 'E' : 'Y'}:${UNITS[u.type].name}(${u.hp}/${UNITS[u.type].health})`).join(' '),
@@ -46,12 +48,12 @@ console.log(`Details on ${DIFFICULTY[shown].name}:`);
 console.table(results[shown]);
 
 console.log('Player side wins, computer vs computer:');
-for (const [i, level] of LEVELS.entries()) {
-  const name = `${i + 1}. ${level.name}`;
+for (const i of LEVELS.keys()) {
+  const name = label(i);
   if (!results.hard.some(r => r.level === name)) continue;
   const parts = DIFFICULTY_ORDER.map(d => {
     const r = results[d].filter(x => x.level === name);
     return `${DIFFICULTY[d].name} ${r.filter(x => x.winner.startsWith('you')).length}/${r.length}`;
   });
-  console.log(`  ${level.name}: ${parts.join(' · ')}`);
+  console.log(`  ${name}: ${parts.join(' · ')}`);
 }

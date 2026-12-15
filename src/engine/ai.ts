@@ -4,6 +4,8 @@
 // oil rig stay on it, then it fights, then it sends a unit onto a free oil rig, then it advances.
 // A badly hurt unit that moves without firing gets repaired (see withRepair). When its units are done, `chooseBuild`
 // picks what to buy at each factory.
+// In a campaign mission the computer defends: each unit it started with keeps within ZONE squares of its post (see
+// postOf), fights what it can reach from there, and goes back to its post when no enemy is near.
 import { DAMAGE, MOVE_COST, UNITS, UNIT_ORDER, type UnitType } from '../data/rules';
 import { MAP_H, MAP_W } from '../data/levels';
 import { Battle, DIRS, canCapture, canHit, canTakeRig, distance, inBounds, isAir, isRanged, key, repairCost, type Building, type Factory, type Reach, type Unit } from './battle';
@@ -28,6 +30,25 @@ export interface AiTuning {
   defend: number;
 }
 export const DEFAULT_AI: AiTuning = { attackThreshold: 5, killBonus: 30, caution: 0.9, defend: 40 };
+
+/** How far, in squares counted like moves, a defending unit goes from its post (Battle.posts) to fight. */
+export const ZONE = 4;
+
+/**
+ * The square `u` guards, if it is a defending unit with a post. While enemy infantry stands on its side's headquarters,
+ * nobody keeps to a post: everything goes to save the headquarters.
+ */
+export function postOf(b: Battle, u: Unit) {
+  const p = b.posts.get(u.id);
+  if (!p) return undefined;
+  const raided = b.buildings.some(h => {
+    const e = h.team === u.team ? b.unitAt(h.x, h.y) : undefined;
+    return !!e && e.team !== u.team && canCapture(e.type);
+  });
+  return raided ? undefined : p;
+}
+/** Whether `u` may end a move at x, y: anywhere, unless it keeps to a post (postOf): then within ZONE of it. */
+const mayStand = (b: Battle, u: Unit, x: number, y: number) => { const p = postOf(b, u); return !p || distance(p, { x, y }) <= ZONE };
 
 /** Enemy infantry close enough to get onto headquarters `h` by their next turn (roughly: as far as they go on a road, plus one). */
 const threatened = (b: Battle, h: Building) =>
@@ -97,7 +118,7 @@ function takeRig(b: Battle, mine: Unit[], t: AiTuning, reachOf: ReachOf): Action
     if (!canTakeRig(u.type)) continue;
     const reach = reachOf(u);
     for (const r of b.rigs) {
-      if (r.team === u.team || !reach.get(key(r.x, r.y))?.canEnd) continue;
+      if (r.team === u.team || !reach.get(key(r.x, r.y))?.canEnd || !mayStand(b, u, r.x, r.y)) continue;
       const v = UNITS[u.type].value + reach.get(key(r.x, r.y))!.cost / 100;
       if (!best || v < best.v) best = { u, reach, x: r.x, y: r.y, v };
     }
@@ -110,7 +131,7 @@ function bestAttack(b: Battle, mine: Unit[], t: AiTuning, reachOf: ReachOf): Act
   for (const u of mine) {
     const reach = reachOf(u);
     for (const s of reach.values()) {
-      if (!s.canEnd) continue;
+      if (!s.canEnd || !mayStand(b, u, s.x, s.y)) continue;
       for (const e of b.targetsFrom(u, s.x, s.y)) {
         const f = b.forecast(u, e);
         const h = b.buildingAt(e.x, e.y), raider = h && h.team === u.team && canCapture(e.type); // capturing our headquarters
@@ -130,15 +151,23 @@ function bestAttack(b: Battle, mine: Unit[], t: AiTuning, reachOf: ReachOf): Act
  * toward enemy infantry capturing its headquarters if there are any. Infantry also head for the enemy headquarters,
  * and infantry and boats for oil rigs their side does not own (and none of its units is on).
  * Rocket artillery heads for tiles it could fire on them from (2 to 6 squares away), so it stops as far off as it can.
+ * A defending unit with a post (postOf) goes only for enemies it could fire on from within ZONE of its post; with none
+ * there it heads back to its post, and once on it there is nowhere to go (null).
  */
 export function approachField(b: Battle, u: Unit): number[] | null {
-  const mc = UNITS[u.type].mc;
+  const mc = UNITS[u.type].mc, post = postOf(b, u);
   const dist = new Array<number>(MAP_W * MAP_H).fill(Infinity);
   let foes = b.units.filter(e => e.team !== u.team && canHit(u.type, e.type));
   const raiders = foes.filter(e => b.buildingAt(e.x, e.y)?.team === u.team && canCapture(e.type));
   if (raiders.length) foes = raiders;
-  const goals: { x: number; y: number }[] = canCapture(u.type) ? b.buildings.filter(h => h.team !== u.team) : [];
-  if (mc === 'foot' || mc === 'sea') goals.push(...b.rigs.filter(r => r.team !== u.team && b.unitAt(r.x, r.y)?.team !== u.team));
+  const goals: { x: number; y: number }[] = [];
+  if (post) {
+    foes = foes.filter(e => distance(e, post) <= ZONE + UNITS[u.type].range[1]);
+    if (!foes.length) { if (u.x === post.x && u.y === post.y) return null; goals.push(post) }
+  } else {
+    if (canCapture(u.type)) goals.push(...b.buildings.filter(h => h.team !== u.team));
+    if (mc === 'foot' || mc === 'sea') goals.push(...b.rigs.filter(r => r.team !== u.team && b.unitAt(r.x, r.y)?.team !== u.team));
+  }
   if (!foes.length && !goals.length) return null;
   const best = Math.max(...foes.map(e => DAMAGE[u.type][e.type]));
   foes = foes.filter(e => DAMAGE[u.type][e.type] >= best / 2);
@@ -210,8 +239,10 @@ export function nextAction(b: Battle, t: AiTuning = DEFAULT_AI): Action | null {
     // squares keeps as far from the enemy as it can
     const risky = isRanged(u.type) ? danger(b, u) : null;
     const away = (x: number, y: number) => isRanged(u.type) ? Math.min(...b.units.filter(e => e.team !== u.team).map(e => distance(e, { x, y }))) / 100 : 0;
+    // a defender keeps within its zone, unless it is outside it already (it left to save its headquarters): then it heads back
+    const post = postOf(b, u), keepIn = post && distance(post, u) <= ZONE;
     for (const s of reach.values()) {
-      if (!s.canEnd) continue;
+      if (!s.canEnd || (keepIn && !mayStand(b, u, s.x, s.y))) continue;
       const score = field[key(s.x, s.y)] - away(s.x, s.y) + (risky?.has(key(s.x, s.y)) ? 1000 : 0);
       if (!to || score < to.s) to = { x: s.x, y: s.y, s: score };
     }

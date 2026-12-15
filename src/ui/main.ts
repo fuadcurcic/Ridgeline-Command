@@ -1,8 +1,8 @@
 // Browser front end: input, animation, side panel. All rules come from ../engine.
-import { LEVELS, MAP_H, MAP_W } from '../data/levels';
+import { LEVELS, MAP_H, MAP_W, levelsIn, setOf, type LevelSet } from '../data/levels';
 import { CAPTURE_TURNS, DAMAGE, DIFFICULTY, DIFFICULTY_ORDER, INCOME, MOVE_COST, OIL_INCOME, REPAIR_SHARE, RIG_CAPTURE_TURNS, TERRAIN, UNITS, UNIT_ORDER, type Difficulty, type Team, type Tile, type UnitType } from '../data/rules';
 import { Battle, DIRS, canCapture, canHit, canTakeRig, distance, inBounds, isAir, isRanged, isSea, key, repairCost, type Building, type Factory, type Reach, type Rig, type Unit } from '../engine/battle';
-import { chooseBuild, nextAction } from '../engine/ai';
+import { ZONE, chooseBuild, nextAction } from '../engine/ai';
 import { PALETTES, TEAM_COLORS, TILE as T, type Colors } from '../render/palette';
 import { drawWaterShimmer, paintTerrain } from '../render/terrain';
 import { drawUnit, unitIcon } from '../render/units';
@@ -47,6 +47,7 @@ let battle: Battle;
 let level = 0;
 let colors: Colors;
 let imageMap = false; // the map was painted from the image tiles, whose water has its own waves
+/** The opponent chosen for skirmish battles. Campaign missions are always against the computer: see opponent(). */
 let mode: Mode = save.mode;
 let phase: Phase = 'idle';
 let sel: Unit | null = null;
@@ -68,8 +69,18 @@ const dying = new Map<number, Unit>();
 let difficulty: Difficulty = save.difficulty;
 setSound(save.sound);
 
-const human = () => mode === '2p' || battle.turn === 0;
+/** Who plays Ember in the battle on screen: the computer in a campaign mission, else whoever the player chose. */
+const opponent = (): Mode => LEVELS[level].campaign ? 'ai' : mode;
+const human = () => opponent() === '2p' || battle.turn === 0;
 const view = (u: Unit) => views.get(u.id)!;
+
+/** "Battle 3: Red canyon" or "Mission 1: River line": skirmish battles and campaign missions are numbered apart. */
+function levelName(i: number) {
+  const L = LEVELS[i];
+  return `${L.campaign ? 'Mission' : 'Battle'} ${levelsIn(setOf(L)).indexOf(i) + 1}: ${L.name}`;
+}
+/** The levels of the set the battle on screen belongs to, as indexes into LEVELS. */
+const currentSet = () => levelsIn(setOf(LEVELS[level]));
 
 /* ---------- tweening ---------- */
 interface Tween { t0: number; d: number; fn: (p: number) => void; done: () => void }
@@ -178,7 +189,7 @@ function loadLevel(i: number, state?: SavedBattle) {
   tweens.length = 0; clearTimeout(aiTimer); clearTimeout(autoEnd); closeMenu(false);
   level = i;
   const L = LEVELS[i];
-  battle = new Battle(L, mode === 'ai' ? difficulty : 'hard');
+  battle = new Battle(L, opponent() === 'ai' ? difficulty : 'hard');
   if (state) battle.restore(state);
   colors = PALETTES[L.palette];
   views.clear(); dying.clear();
@@ -188,7 +199,7 @@ function loadLevel(i: number, state?: SavedBattle) {
   paintMap();
   if (!tilesLoaded(L.palette)) loadTiles(L.palette).then(() => { if (level === i) paintMap() });
   // start with the side about to play in view, and its own headquarters too where they fit on the board together
-  const team = mode === '2p' ? battle.turn : 0, side = battle.unitsOf(team), sq = squarePx();
+  const team = opponent() === '2p' ? battle.turn : 0, side = battle.unitsOf(team), sq = squarePx();
   if (side.length) {
     const pts = [...side, ...battle.buildings.filter(h => h.team === team)];
     const centre = (c: (p: { x: number; y: number }) => number, view: number) => {
@@ -200,9 +211,9 @@ function loadLevel(i: number, state?: SavedBattle) {
   }
   $('ov').classList.remove('on');
   if (state) { logLines = state.log; showLog() }
-  else { logLines = []; log(`Battle ${i + 1}: ${L.name}${mode === 'ai' ? ` (${DIFFICULTY[difficulty].name})` : ''}. ${L.brief}`) }
+  else { logLines = []; log(`${levelName(i)}${opponent() === 'ai' ? ` (${DIFFICULTY[difficulty].name})` : ''}. ${L.brief}`) }
   save.level = i;
-  drawLevelPicker(); banner(L.name, TEAM_COLORS[0].main); updatePanel();
+  showSettings(); drawLevelPicker(); banner(L.name, TEAM_COLORS[0].main); updatePanel();
   persist();
 }
 
@@ -326,14 +337,16 @@ function checkEnd() {
   const w = battle.winner();
   if (w === null) return false;
   phase = 'over';
-  const last = level === LEVELS.length - 1;
-  const next: OverlayAction[] = last ? [] : [['Next battle', () => loadLevel(level + 1)]];
-  if (mode === 'ai') {
+  // the next battle, or mission, is the next one of the same set
+  const set = currentSet(), after = set[set.indexOf(level) + 1], last = after === undefined, campaign = !!LEVELS[level].campaign;
+  const next: OverlayAction[] = last ? [] : [[campaign ? 'Next mission' : 'Next battle', () => loadLevel(after)]];
+  if (opponent() === 'ai') {
     const won = w === 0;
-    if (won) { save.won[difficulty][level] = true; save.level = Math.min(level + 1, LEVELS.length - 1) } // next visit opens the next battle
+    if (won) { save.won[difficulty][level] = true; save.level = last ? level : after } // next visit opens the next one
     const how = battle.lost !== null ? (won ? 'You captured the enemy headquarters. ' : 'Enemy infantry captured your headquarters. ') : '';
+    const end = campaign ? `The last mission done on ${DIFFICULTY[difficulty].name}: the campaign is won.` : `The last battlefield taken on ${DIFFICULTY[difficulty].name}. Ridgeline is yours.`;
     showOverlay(won ? 'Victory' : 'Defeat',
-      how + (won ? (!last ? `${LEVELS[level].name} is yours in ${battle.round} rounds on ${DIFFICULTY[difficulty].name}.` : `The last battlefield taken on ${DIFFICULTY[difficulty].name}. Ridgeline is yours.`) : battle.lost !== null ? 'Regroup and try again.' : 'Your army was wiped out. Regroup and try again.'),
+      how + (won ? (!last ? `${LEVELS[level].name} is yours in ${battle.round} rounds on ${DIFFICULTY[difficulty].name}.` : end) : battle.lost !== null ? 'Regroup and try again.' : 'Your army was wiped out. Regroup and try again.'),
       won ? [...next, ['Replay', () => loadLevel(level)]] : [['Play again', () => loadLevel(level)]],
       TEAM_COLORS[won ? 0 : 1].main);
   } else {
@@ -386,11 +399,11 @@ const useControls = (on: boolean) => { for (const c of controls) c.inert = !on }
  * (which starts the shown battle over). `note` goes in front of the text.
  */
 function startScreen(note = '') {
-  const where = `Battle ${level + 1}: ${LEVELS[level].name}`;
+  const where = levelName(level);
   const picks = DIFFICULTY_ORDER.map(d => [DIFFICULTY[d].name, () => setDifficulty(d), DIFFICULTY[d].blurb] as OverlayAction);
   if (save.battle) {
     showOverlay('Ridgeline Command', `${note}A game by 3boys&dad. Welcome back! Continue your battle, or choose a difficulty to start it over.`,
-      [['Continue', play, `${where} · round ${battle.round} · ${mode === 'ai' ? DIFFICULTY[difficulty].name : 'two players'}`], ...picks], 'var(--kh)', false);
+      [['Continue', play, `${where} · round ${battle.round} · ${opponent() === 'ai' ? DIFFICULTY[difficulty].name : 'two players'}`], ...picks], 'var(--kh)', false);
   } else {
     showOverlay('Ridgeline Command', `${note}A game by 3boys&dad. ${save.level ? `Next up: ${where}. ` : ''}Choose a difficulty: it applies to every battle against the computer. You can change it later under the map.`,
       picks, 'var(--kh)', false, DIFFICULTY_ORDER.indexOf(difficulty));
@@ -402,7 +415,7 @@ function startScreen(note = '') {
 function play() {
   saving = true; useControls(true);
   closeOverlay(); persist(); turnBanner();
-  if (mode === 'ai' && battle.turn === 1) aiTimer = window.setTimeout(aiTurn, 700); // saved during the enemy's turn
+  if (opponent() === 'ai' && battle.turn === 1) aiTimer = window.setTimeout(aiTurn, 700); // saved during the enemy's turn
   else checkAllDone();
 }
 
@@ -448,7 +461,7 @@ function endTurn() {
   for (const r of battle.rigNews) logRig(r, side);
   phase = 'idle';
   turnBanner(); updatePanel(); persist();
-  if (mode === 'ai' && battle.turn === 1) aiTimer = window.setTimeout(aiTurn, 700);
+  if (opponent() === 'ai' && battle.turn === 1) aiTimer = window.setTimeout(aiTurn, 700);
   else focusTurn();
 }
 
@@ -470,11 +483,11 @@ function logRig(r: Rig, side: Team) {
 
 function turnBanner() {
   const t = battle.turn;
-  banner(mode === 'ai' ? (t ? 'Enemy turn' : `Round ${battle.round}, your move`) : `${TEAM_COLORS[t].name}, round ${battle.round}`, TEAM_COLORS[t].main);
+  banner(opponent() === 'ai' ? (t ? 'Enemy turn' : `Round ${battle.round}, your move`) : `${TEAM_COLORS[t].name}, round ${battle.round}`, TEAM_COLORS[t].main);
 }
 
 async function aiTurn() {
-  if (phase === 'over' || mode !== 'ai' || battle.turn !== 1) return;
+  if (phase === 'over' || opponent() !== 'ai' || battle.turn !== 1) return;
   phase = 'ai'; updatePanel();
   for (let a = nextAction(battle); a; a = nextAction(battle)) {
     await showTiles([[a.unit.x, a.unit.y], [a.x, a.y], ...(a.target ? [[a.target.x, a.target.y] as [number, number]] : [])]); // keep the enemy's move in view
@@ -699,24 +712,36 @@ $<HTMLSelectElement>('mode').onchange = e => {
 $('diff').replaceChildren(...DIFFICULTY_ORDER.map(d => Object.assign(document.createElement('option'), { value: d, textContent: `Difficulty: ${DIFFICULTY[d].name.toLowerCase()}` })));
 $<HTMLSelectElement>('diff').onchange = e => setDifficulty((e.target as HTMLSelectElement).value as Difficulty);
 $<HTMLSelectElement>('lv').onchange = e => loadLevel(Number((e.target as HTMLSelectElement).value));
+// Skirmish or campaign: open the first one of that set not yet won on this difficulty (or its first, if all are).
+$<HTMLSelectElement>('set').onchange = e => {
+  const set = levelsIn((e.target as HTMLSelectElement).value as LevelSet);
+  loadLevel(set.find(i => !save.won[difficulty][i]) ?? set[0]);
+};
 // Browsers start sound only after the player clicks or presses a key.
 for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, unlockAudio, { once: true });
 
-/** Show the current settings in the side panel. */
+/** Show the current settings in the side panel. A campaign mission is always against the computer: the opponent is fixed. */
 function showSettings() {
-  $<HTMLSelectElement>('mode').value = mode;
+  const campaign = !!LEVELS[level].campaign;
+  $<HTMLSelectElement>('set').value = setOf(LEVELS[level]);
+  $<HTMLSelectElement>('mode').value = opponent();
+  $<HTMLSelectElement>('mode').disabled = campaign;
+  $<HTMLSelectElement>('mode').title = campaign ? 'Campaign missions are always against the computer.' : '';
   $<HTMLSelectElement>('diff').value = difficulty;
-  $<HTMLSelectElement>('diff').disabled = mode === '2p'; // difficulty only changes the computer opponent
+  $<HTMLSelectElement>('diff').disabled = opponent() === '2p'; // difficulty only changes the computer opponent
   $('snd').textContent = 'Sound: ' + (soundOn ? 'on' : 'off');
 }
 
 /* ---------- side panel ---------- */
-/** The battle list: one drop-down, so it stays small however many battlefields there are. A tick marks the ones won. */
+/**
+ * The battle list: one drop-down for the set on screen (skirmish battles or campaign missions), so it stays small
+ * however many there are. A tick marks the ones won.
+ */
 function drawLevelPicker() {
-  const won = save.won[difficulty], pick = $<HTMLSelectElement>('lv');
-  pick.replaceChildren(...LEVELS.map((L, i) => Object.assign(document.createElement('option'), { value: String(i), textContent: `Battle ${i + 1}: ${L.name}${won[i] ? ' ✓' : ''}` })));
+  const won = save.won[difficulty], pick = $<HTMLSelectElement>('lv'), set = currentSet(), campaign = !!LEVELS[level].campaign;
+  pick.replaceChildren(...set.map(i => Object.assign(document.createElement('option'), { value: String(i), textContent: `${levelName(i)}${won[i] ? ' ✓' : ''}` })));
   pick.value = String(level);
-  $('prog').textContent = `Won on ${DIFFICULTY[difficulty].name}: ${LEVELS.filter((_, i) => won[i]).length} of ${LEVELS.length}. Progress is saved in this browser.`;
+  $('prog').textContent = `Won on ${DIFFICULTY[difficulty].name}: ${set.filter(i => won[i]).length} of ${set.length} ${campaign ? 'campaign missions' : 'skirmish battles'}. Progress is saved in this browser.`;
 }
 
 function updatePanel() {
@@ -724,7 +749,7 @@ function updatePanel() {
   const t = battle.turn;
   $('chip').style.background = TEAM_COLORS[t].main;
   $('turnT').textContent = phase === 'over' ? 'Battle over'
-    : mode === 'ai' ? (t ? `Round ${battle.round} · Enemy moving` : `Round ${battle.round} · Your turn`)
+    : opponent() === 'ai' ? (t ? `Round ${battle.round} · Enemy moving` : `Round ${battle.round} · Your turn`)
     : `Round ${battle.round} · ${TEAM_COLORS[t].name}'s turn`;
   const count = (team: Team) => battle.unitsOf(team).length;
   $('count').innerHTML = ([0, 1] as Team[]).map(k => `<span style="color:${TEAM_COLORS[k].light}" title="Funds now, and what arrives every round: $${INCOME} plus $${OIL_INCOME} for each oil rig">${TEAM_COLORS[k].name}: ${count(k)} unit${count(k) === 1 ? '' : 's'} · $${battle.funds[k]} <small>+$${battle.income(k)}/round</small></span>`).join('');
@@ -960,7 +985,7 @@ function drawOverview() {
 /* ---------- field manual ---------- */
 function buildManual() {
   // prices in the instructions come from the rules, so they stay right when the numbers change
-  $('income').textContent = `$${INCOME}`; $('rigTurns').textContent = `${RIG_CAPTURE_TURNS}`;
+  $('income').textContent = `$${INCOME}`; $('zone').textContent = `${ZONE}`; $('rigTurns').textContent = `${RIG_CAPTURE_TURNS}`;
   for (const id of ['oilIncome', 'oilIncome2']) $(id).textContent = `$${OIL_INCOME}`; $('riflePrice').textContent = `$${UNITS.rifle.cost}`; $('tankPrice').textContent = `$${UNITS.tank.cost}`;
   $('repairShare').textContent = REPAIR_SHARE === 0.5 ? 'half' : `${Math.round(REPAIR_SHARE * 100)}% of`; $('repairEg').textContent = `$${repairCost('tank', 60)}`;
   const most = Math.max(...UNIT_ORDER.map(t => UNITS[t].health));
