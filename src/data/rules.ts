@@ -42,9 +42,9 @@ export const MOVE_COST: Record<MoveClass, Record<Tile, number>> = {
 };
 
 export const UNITS: Record<UnitType, UnitStats> = {
-  rifle: { name: 'Rifle squad', health: 50, mp: 9, mc: 'foot', blurb: 'Cheap infantry with submachine guns. Barely scratches aircraft.', value: 1, cost: 50, range: [1, 1] },
-  rocket: { name: 'Rocket team', health: 40, mp: 7, mc: 'foot', blurb: 'Anti-tank rockets: hits vehicles and boats harder than infantry. Fragile, and cannot hit aircraft.', value: 1.1, cost: 75, range: [1, 1] },
-  car: { name: 'Scout car', health: 60, mp: 12, mc: 'wheel', blurb: 'Fast, with an anti-air gun: it hits aircraft harder than they hit it.', value: 1.4, cost: 100, range: [1, 1] },
+  rifle: { name: 'Rifle squad', health: 50, mp: 9, mc: 'foot', blurb: 'Cheap infantry with submachine guns. Hits rocket teams hard; barely scratches aircraft.', value: 1, cost: 50, range: [1, 1] },
+  rocket: { name: 'Rocket team', health: 40, mp: 7, mc: 'foot', blurb: 'Anti-tank rockets: hits vehicles and boats harder than infantry. Fragile: rifle squads and scout cars hit it hard, and it cannot hit aircraft.', value: 1.1, cost: 75, range: [1, 1] },
+  car: { name: 'Scout car', health: 60, mp: 12, mc: 'wheel', blurb: 'Fast. Its guns cut down infantry, and hit aircraft harder than aircraft hit it.', value: 1.4, cost: 100, range: [1, 1] },
   tank: { name: 'Battle tank', health: 100, mp: 10, mc: 'tread', blurb: 'Heavy armour and a big gun. Cannot hit aircraft.', value: 2, cost: 200, range: [1, 1] },
   artillery: { name: 'Rocket artillery', health: 40, mp: 8, mc: 'wheel', blurb: 'Fires 2 to 6 squares away, but not in a turn it moves. Tanks, scout cars and aircraft destroy it in one hit.', value: 1.8, cost: 200, range: [2, 6] },
   fighter: { name: 'Fighter', health: 70, mp: 16, mc: 'air', blurb: 'Air-to-air cannon. Deadly to aircraft, weak against ground units.', value: 1.8, cost: 150, range: [1, 1] },
@@ -94,11 +94,14 @@ export const REPAIR_SHARE = 0.5;
  * a bomber.
  * Anti-aircraft (scout cars, flak boats) always hits an aircraft harder than the aircraft hits it, so it comes out ahead
  * whoever fires first. Rocket teams are anti-tank: they hit every vehicle and boat harder than infantry.
+ * Rocket teams are in turn weak against rifle squads, which hit them harder than any other target (30, not 20), and
+ * against scout cars, whose guns hit infantry harder than armour (30 to rifle squads and rocket teams, 20 to tanks and
+ * scout cars).
  */
 export const DAMAGE: Record<UnitType, Record<UnitType, number>> = {
-  rifle: { rifle: 20, rocket: 20, car: 20, tank: 20, artillery: 20, fighter: 5, bomber: 5, gunboat: 10, missileboat: 10, flakboat: 10 },
+  rifle: { rifle: 20, rocket: 30, car: 20, tank: 20, artillery: 20, fighter: 5, bomber: 5, gunboat: 10, missileboat: 10, flakboat: 10 },
   rocket: { rifle: 25, rocket: 25, car: 40, tank: 40, artillery: 30, fighter: 0, bomber: 0, gunboat: 40, missileboat: 40, flakboat: 40 },
-  car: { rifle: 20, rocket: 20, car: 20, tank: 20, artillery: 40, fighter: 40, bomber: 40, gunboat: 20, missileboat: 20, flakboat: 20 },
+  car: { rifle: 30, rocket: 30, car: 20, tank: 20, artillery: 40, fighter: 40, bomber: 40, gunboat: 20, missileboat: 20, flakboat: 20 },
   tank: { rifle: 30, rocket: 30, car: 30, tank: 30, artillery: 40, fighter: 0, bomber: 0, gunboat: 30, missileboat: 30, flakboat: 30 },
   artillery: { rifle: 25, rocket: 20, car: 30, tank: 50, artillery: 20, fighter: 0, bomber: 0, gunboat: 40, missileboat: 25, flakboat: 35 },
   fighter: { rifle: 10, rocket: 10, car: 10, tank: 10, artillery: 40, fighter: 30, bomber: 30, gunboat: 10, missileboat: 10, flakboat: 10 },

@@ -1,6 +1,6 @@
 # Ridgeline Command
 
-A turn-based army tactics game for the browser, written in TypeScript. Two kinds of battle: ten **skirmish** battles, even fights against the computer or a friend on the same screen, and **campaign** missions, where you attack the computer's defences (see Campaign).
+A turn-based army tactics game for the browser, written in TypeScript. Two kinds of battle: ten **skirmish** battles, even fights against the computer or a friend on the same screen, and seven **campaign** missions, where you attack the computer's defences (see Campaign).
 
 ## Getting started in VS Code
 
@@ -45,7 +45,7 @@ tests/               Vitest tests for rules, levels, AI and road pieces
 scripts/             planning tools: simulate.ts and matchups.ts
 ```
 
-The art is green. River crossing, Coral coast, Twin harbours and Open ocean use it as it is. Pine valley and Granite peaks (pine), Red canyon and Dune sea (sand), and Frozen line and Glacier bay (snow) use copies with their own colours, made in the browser by swapping colours in the tiles' SVG files (`RECOLOR` in `src/render/sprites.ts`). If an image fails to load, the game falls back to its old canvas drawing.
+The art is green. River crossing, Coral coast, Twin harbours, Open ocean, Delta landing and Cape harbour use it as it is. Pine valley, Granite peaks, River line and Deep forest (pine), Red canyon, Dune sea and Mesa fort (sand), and Frozen line, Glacier bay, Snow pass and Ember capital (snow) use copies with their own colours, made in the browser by swapping colours in the tiles' SVG files (`RECOLOR` in `src/render/sprites.ts`). If an image fails to load, the game falls back to its old canvas drawing.
 
 The engine is separate from the screen, so the tests and the simulator play real games with no browser.
 
@@ -123,16 +123,42 @@ Each of these has two factories a side: one next to the headquarters, the other 
 
 Balance, from `npm run sim` (player-side wins on Hard, out of 9). With identical armies, the side that moves first won 7 of 9 on Twin harbours and Granite peaks, so Ember has a bomber more on Twin harbours (6 of 9) and a tank more on Granite peaks (5 of 9). On Open ocean moving first is a handicap, since the first boat to close in is the first fired on: with identical fleets Azure won 2 of 9, so Azure has a gunboat more (4 of 9). Dune sea (3 of 9) and Glacier bay (4 of 9) needed nothing. Easy and Moderate are 9 of 9 on all five.
 
+## More vehicles
+
+Every battle and mission has more vehicles than it started with. In each skirmish battle, and in River line and Delta landing, each side got one more battle tank, scout car and rocket artillery; on Open ocean, where only boats and aircraft can go, one more gunboat, missile boat and flak boat. They come last in each level's `units`, under a comment. Missions 3 to 7 were made with plenty of vehicles, and Ember got a few more in four of them so the campaign gets harder towards the end. A test checks that every army starts with at least seven vehicles: tanks, scout cars, rocket artillery and boats.
+
+Each side's new units stand near its base, on matching squares where the map allows. The extra units moved the balance of six battles too far, so on those Ember's new units were placed with `npm run sim` to bring the Hard results back within one of each battle's target. The computer moves its units in the order they are listed, so even reordering `units` changes what the simulator reports.
+
+Player-side wins on Hard out of 9, computer vs computer, when the vehicles were added (see Damage rules for the results since):
+
+| Battle | Target | Before | With the vehicles |
+|---|---|---|---|
+| River crossing | 6 | 5 | 5 |
+| Pine valley | 5 | 5 | 5 |
+| Red canyon | 5 | 6 | 4 |
+| Frozen line | 3 | 3 | 4 |
+| Coral coast | 4 | 4 | 5 |
+| Twin harbours | 6 | 6 | 6 |
+| Granite peaks | 5 | 5 | 5 |
+| Open ocean | 4 | 4 | 5 |
+| Dune sea | 3 | 3 | 3 |
+| Glacier bay | 4 | 5 | 4 |
+
+Easy and Moderate are 9 of 9 everywhere except River crossing on Moderate (8). Frozen line, which was 8 and 7, is now 9 and 9.
+
 ## Damage rules
 
-Two rules hold across the whole `DAMAGE` table in `src/data/rules.ts`, and tests keep them:
+Three rules hold across the whole `DAMAGE` table in `src/data/rules.ts`, and tests keep them:
 
 - **Anti-aircraft wins against aircraft.** A scout car or flak boat always takes more off a fighter or bomber than the aircraft takes off it, so it comes out ahead whoever fires first. Scout cars deal 40 to aircraft (they dealt 35) and bombers deal 20 to scout cars (they dealt 35, so a scout car attacking a bomber used to trade evenly). Flak boats already won: 55 and 60 dealt, 10 and 40 taken back.
 - **Rocket teams are anti-tank.** They deal 40 to scout cars, tanks and every boat, 30 to rocket artillery, and 25 to infantry (it was 30 to everything but rocket artillery, which took 20). Against infantry that still means two hits to destroy a rifle squad or rocket team. They still cannot hit aircraft.
+- **Rifle squads and scout cars are anti-infantry.** A rifle squad deals 30 to a rocket team, more than to any other target (it was 20, like every other ground unit). A scout car deals 30 to rifle squads and rocket teams (it was 20), more than the 20 it deals to tanks and scout cars, but still less than the 40 it deals to aircraft. A full-health rifle squad or rocket team still takes two hits from either. So a rocket team that fires on a scout car takes 30 back instead of 20, and one caught by a rifle squad is left with 10 health.
 
 Difficulty still scales the computer's hits, so on Easy an enemy scout car firing on your bomber deals 20 and takes 20 back.
 
 The change moved some Hard results of `npm run sim`, so a few starting squares moved to bring them back (player-side wins of 9, before the change, after it, and now): Frozen line 3, 0, 3 (Ember's extra rocket team at 8,6 is a scout car instead), Coral coast 4, 0, 4 (Ember's second bomber at 18,14), Red canyon 5, 3, 6 (Azure's rocket artillery at 5,9), Twin harbours 6, 4, 6 (Ember's rocket artillery at 19,10), Granite peaks 5, 7, 5 (Ember's rocket artillery at 4,2). The rest stayed within one: River crossing 5, Pine valley 5, Open ocean 4, Dune sea 3, Glacier bay 5. Easy and Moderate are 9 of 9 everywhere except Frozen line (8 and 7).
+
+The anti-infantry change (rifle squads on rocket teams, scout cars on infantry) moved four Hard results more than one from their targets: River crossing to 8, Red canyon to 8, Granite peaks to 8 and Glacier bay to 6. On those four, Ember's added tank, scout car and rocket artillery (see More vehicles) moved to new squares, picked with `npm run sim`. Player-side wins on Hard out of 9 now, each within one of its target: River crossing 5, Pine valley 6, Red canyon 5, Frozen line 4, Coral coast 3, Twin harbours 7, Granite peaks 5, Open ocean 5, Dune sea 2, Glacier bay 4. Easy and Moderate are 9 of 9 on every battle.
 
 ## Campaign
 
@@ -144,12 +170,31 @@ Campaign missions are played against the computer only, and you attack. Pick **C
 
 | Mission | Map | What it is |
 |---|---|---|
-| 1 | **River line** (pine) | You start in the north-west corner. A river winds from the west edge to the east edge with four bridges, and Ember holds everything south and east of it: a group with rocket artillery behind each bridge, a reserve, and its headquarters in the far south-east corner. 13 units against 20. |
-| 2 | **Delta landing** (grass) | Four islands round a central bay, joined by four bridges. You land on the south-east island with boats in the bay; Ember holds the other three, with its headquarters on the north-west one and boats of its own. Your factory by the bay builds boats; so does Ember's harbour factory. 14 units against 23. |
+| 1 | **River line** (pine) | You start in the north-west corner. A river winds from the west edge to the east edge with four bridges, and Ember holds everything south and east of it: a group with rocket artillery behind each bridge, a reserve, and its headquarters in the far south-east corner. 16 units against 23. |
+| 2 | **Delta landing** (grass) | Four islands round a central bay, joined by four bridges. You land on the south-east island with boats in the bay; Ember holds the other three, with its headquarters on the north-west one and boats of its own. Your factory by the bay builds boats; so does Ember's harbour factory. 17 units against 26. |
+| 3 | **Mesa fort** (sand) | You start in the north-west corner of a desert. Ember's headquarters is in a fort on a mesa in the south-east, walled by cliffs that only infantry can climb, with a gate on the north road and one on the west road. A picket holds the oasis halfway; tanks and rocket artillery wait behind both gates. 15 units against 21. |
+| 4 | **Deep forest** (pine) | Forest nearly everywhere, which slows vehicles to a crawl, and a lake in the middle. From your corner in the south-west, one road runs round each side of the lake to Ember's headquarters in a clearing in the north-east. A tank and rocket artillery hold each road, and Ember's infantry hides in the trees between them. 15 units against 22. |
+| 5 | **Snow pass** (snow) | Three valleys between two ridges of mountains, joined at alternate ends, so the road zig-zags from your corner in the south-west to Ember's headquarters at the top right. Ember holds every bend and has lookouts up on the ridges; your infantry can climb a ridge to get round a bend. 15 units against 24. |
+| 6 | **Cape harbour** (grass) | Ember's headquarters is at the tip of a long cape running north into the sea, with guns along the cape road, a harbour factory and boats. You start on the mainland in the south-west with boats in the bay, and your factory on the bay builds more. 18 units against 20. |
+| 7 | **Ember capital** (snow) | The last mission. Ember's capital fills the north-east corner behind a moat, with one bridge on the west road and one on the south road, two factories, and the most units of any mission. Pickets hold the west road and the crossroads south of the city. 16 units against 27. |
 
-The maps take their layout idea (a corner to attack from, a river or islands with bridges, a defender spread over the rest) from screenshots of another game; the art is this game's own.
+River line and Delta landing take their layout idea (a corner to attack from, a river or islands with bridges, a defender spread over the rest) from screenshots of another game; missions 3 to 7 are this game's own, and so is all the art.
 
-Balance, from `npm run sim` (the attacker's wins out of 9, computer vs computer): River line Easy 9, Moderate 8, Hard 1; Delta landing Easy 9, Moderate 7, Hard 0. The computer is a poor attacker against dug-in defenders, since it sends units in a few at a time, so a person who masses their army and uses rocket artillery's range does much better. Hard is meant to be hard.
+Each defending group stands at a choke point it can hold: a gate, a bridge, a bend in the road, the neck of the cape. In a mission's `units`, Ember's groups are listed under comments, and any it got later (see More vehicles) come last.
+
+Balance, from `npm run sim` (the attacker's wins out of 9, computer vs computer):
+
+| Mission | Easy | Moderate | Hard |
+|---|---|---|---|
+| River line | 9 | 9 | 0 |
+| Delta landing | 9 | 8 | 1 |
+| Mesa fort | 9 | 9 | 1 |
+| Deep forest | 9 | 9 | 0 |
+| Snow pass | 9 | 9 | 2 |
+| Cape harbour | 9 | 9 | 1 |
+| Ember capital | 9 | 9 | 0 |
+
+Most Hard games the attacker does not win end level at the 40-round limit rather than in defeat. The computer is a poor attacker against dug-in defenders, since it sends units in a few at a time, so a person who masses their army and uses rocket artillery's range does much better. Hard is meant to be hard.
 
 ## Repairs
 

@@ -66,7 +66,10 @@ export const LEVELS: Level[] = [
     units: [['tank', 0, 11, 0], ['rifle', 1, 9, 0], ['rifle', 2, 13, 0], ['rocket', 1, 12, 0], ['car', 0, 14, 0],
       ['tank', 1, 11, 0], ['rifle', 2, 7, 0], ['rocket', 3, 13, 0], ['artillery', 4, 9, 0],
       ['rifle', 17, 9, 1], ['rifle', 18, 13, 1], ['car', 19, 11, 1], ['car', 16, 10, 1], ['rocket', 18, 8, 1],
-      ['tank', 18, 11, 1], ['rifle', 17, 7, 1], ['rocket', 17, 13, 1], ['artillery', 19, 10, 1]],
+      ['tank', 18, 11, 1], ['rifle', 17, 7, 1], ['rocket', 17, 13, 1], ['artillery', 19, 10, 1],
+      // more vehicles: a battle tank, a scout car and rocket artillery a side
+      ['tank', 2, 11, 0], ['car', 3, 14, 0], ['artillery', 1, 10, 0],
+      ['tank', 18, 10, 1], ['car', 15, 13, 1], ['artillery', 18, 7, 1]],
     buildings: [[1, 4, 0], [18, 4, 1]],
     factories: [[1, 5, 0], [18, 5, 1]],
     rigs: [[3, 2, 0], [16, 2, 1], [7, 8, null], [12, 8, null]],
@@ -96,7 +99,10 @@ export const LEVELS: Level[] = [
     units: [['tank', 0, 12, 0], ['rifle', 1, 9, 0], ['rifle', 1, 13, 0], ['rocket', 2, 11, 0], ['car', 2, 12, 0], ['fighter', 0, 10, 0],
       ['tank', 1, 12, 0], ['rifle', 1, 3, 0], ['rocket', 3, 10, 0], ['artillery', 4, 11, 0],
       ['rifle', 17, 9, 1], ['rocket', 18, 11, 1], ['tank', 19, 12, 1], ['bomber', 18, 8, 1], ['rifle', 15, 13, 1], ['car', 18, 10, 1],
-      ['tank', 18, 12, 1], ['rifle', 18, 3, 1], ['rocket', 19, 10, 1], ['artillery', 19, 11, 1]],
+      ['tank', 18, 12, 1], ['rifle', 18, 3, 1], ['rocket', 19, 10, 1], ['artillery', 19, 11, 1],
+      // more vehicles: a battle tank, a scout car and rocket artillery a side
+      ['tank', 3, 12, 0], ['car', 4, 12, 0], ['artillery', 2, 10, 0],
+      ['tank', 17, 10, 1], ['car', 16, 10, 1], ['artillery', 18, 9, 1]],
     buildings: [[1, 4, 0], [18, 4, 1]],
     factories: [[1, 5, 0], [18, 5, 1]],
     rigs: [[4, 3, 0], [15, 3, 1], [7, 16, null], [12, 16, null]],
@@ -126,7 +132,10 @@ export const LEVELS: Level[] = [
     units: [['tank', 0, 11, 0], ['rifle', 1, 12, 0], ['rifle', 2, 13, 0], ['rocket', 1, 10, 0], ['car', 2, 9, 0], ['bomber', 0, 9, 0], ['fighter', 1, 13, 0],
       ['tank', 1, 11, 0], ['rifle', 2, 3, 0], ['car', 0, 12, 0], ['artillery', 5, 9, 0],
       ['tank', 19, 11, 1], ['tank', 18, 11, 1], ['rocket', 18, 10, 1], ['rifle', 18, 12, 1], ['fighter', 19, 9, 1], ['car', 17, 9, 1], ['rifle', 17, 13, 1],
-      ['rifle', 17, 3, 1], ['bomber', 19, 13, 1], ['rocket', 19, 12, 1], ['artillery', 19, 10, 1]],
+      ['rifle', 17, 3, 1], ['bomber', 19, 13, 1], ['rocket', 19, 12, 1], ['artillery', 19, 10, 1],
+      // more vehicles: a battle tank, a scout car and rocket artillery a side
+      ['tank', 2, 11, 0], ['car', 1, 9, 0], ['artillery', 1, 14, 0],
+      ['tank', 14, 10, 1], ['car', 16, 6, 1], ['artillery', 17, 14, 1]],
     buildings: [[1, 4, 0], [18, 4, 1]],
     factories: [[1, 5, 0], [18, 5, 1]],
     rigs: [[2, 7, 0], [17, 7, 1], [7, 10, null], [12, 10, null]],
@@ -156,7 +165,10 @@ export const LEVELS: Level[] = [
     units: [['tank', 9, 16, 0], ['tank', 10, 16, 0], ['rifle', 3, 15, 0], ['rifle', 16, 15, 0], ['rocket', 11, 15, 0], ['car', 2, 14, 0], ['fighter', 3, 16, 0], ['bomber', 16, 16, 0],
       ['rifle', 8, 14, 0], ['car', 17, 14, 0], ['tank', 5, 15, 0], ['artillery', 14, 13, 0],
       ['tank', 9, 6, 1], ['tank', 10, 6, 1], ['rifle', 3, 7, 1], ['rifle', 16, 7, 1], ['rocket', 11, 7, 1], ['car', 17, 8, 1], ['fighter', 3, 6, 1], ['bomber', 16, 6, 1], ['rifle', 8, 7, 1],
-      ['car', 8, 6, 1], ['car', 2, 8, 1], ['tank', 12, 8, 1], ['artillery', 8, 5, 1]],
+      ['car', 8, 6, 1], ['car', 2, 8, 1], ['tank', 12, 8, 1], ['artillery', 8, 5, 1],
+      // more vehicles: a battle tank, a scout car and rocket artillery a side
+      ['tank', 7, 14, 0], ['car', 13, 14, 0], ['artillery', 11, 16, 0],
+      ['tank', 7, 8, 1], ['car', 13, 8, 1], ['artillery', 11, 6, 1]],
     buildings: [[8, 16, 0], [10, 3, 1]],
     factories: [[8, 15, 0], [11, 4, 1]],
     rigs: [[12, 15, 0], [7, 4, 1], [5, 12, null], [14, 10, null]],
@@ -188,7 +200,10 @@ export const LEVELS: Level[] = [
       ['car', 3, 12, 0], ['artillery', 0, 11, 0], ['bomber', 2, 10, 0], ['gunboat', 4, 8, 0], ['missileboat', 3, 7, 0], ['flakboat', 5, 9, 0],
       ['tank', 18, 11, 1], ['tank', 17, 12, 1], ['rifle', 19, 9, 1], ['rifle', 16, 10, 1], ['rifle', 17, 11, 1], ['rocket', 16, 11, 1],
       ['car', 16, 12, 1], ['artillery', 19, 11, 1], ['bomber', 17, 10, 1], ['gunboat', 15, 8, 1], ['missileboat', 16, 7, 1], ['flakboat', 14, 9, 1],
-      ['bomber', 18, 14, 1]],
+      ['bomber', 18, 14, 1],
+      // more vehicles: a battle tank, a scout car and rocket artillery a side
+      ['tank', 2, 13, 0], ['car', 3, 13, 0], ['artillery', 0, 13, 0],
+      ['tank', 17, 13, 1], ['car', 16, 13, 1], ['artillery', 19, 13, 1]],
     buildings: [[1, 9, 0], [18, 9, 1]],
     factories: [[2, 8, 0], [17, 8, 1]],
     // each side owns a rig at sea; two more at sea and two ashore belong to nobody
@@ -220,7 +235,10 @@ export const LEVELS: Level[] = [
     units: [['tank', 3, 9, 0], ['tank', 4, 11, 0], ['rifle', 0, 9, 0], ['rifle', 4, 7, 0], ['rifle', 1, 12, 0], ['rocket', 3, 11, 0],
       ['car', 5, 9, 0], ['artillery', 0, 11, 0], ['fighter', 0, 13, 0], ['gunboat', 4, 5, 0], ['missileboat', 5, 4, 0], ['flakboat', 3, 2, 0],
       ['tank', 16, 9, 1], ['tank', 15, 11, 1], ['rifle', 19, 9, 1], ['rifle', 15, 7, 1], ['rifle', 18, 12, 1], ['rocket', 16, 11, 1],
-      ['car', 14, 9, 1], ['artillery', 19, 10, 1], ['fighter', 19, 13, 1], ['gunboat', 15, 5, 1], ['missileboat', 14, 4, 1], ['flakboat', 16, 2, 1], ['bomber', 19, 14, 1]],
+      ['car', 14, 9, 1], ['artillery', 19, 10, 1], ['fighter', 19, 13, 1], ['gunboat', 15, 5, 1], ['missileboat', 14, 4, 1], ['flakboat', 16, 2, 1], ['bomber', 19, 14, 1],
+      // more vehicles: a battle tank, a scout car and rocket artillery a side
+      ['tank', 3, 10, 0], ['car', 4, 10, 0], ['artillery', 1, 8, 0],
+      ['tank', 15, 10, 1], ['car', 16, 10, 1], ['artillery', 19, 11, 1]],
     buildings: [[1, 10, 0], [18, 10, 1]],
     factories: [[1, 11, 0], [2, 4, 0], [18, 11, 1], [17, 4, 1]],
     rigs: [[2, 13, 0], [17, 13, 1], [11, 12, null], [8, 12, null], [9, 0, null], [10, 0, null]],
@@ -251,7 +269,10 @@ export const LEVELS: Level[] = [
     units: [['tank', 5, 14, 0], ['tank', 15, 12, 0], ['rifle', 2, 14, 0], ['rifle', 4, 13, 0], ['rifle', 16, 10, 0], ['rifle', 17, 13, 0],
       ['rocket', 3, 11, 0], ['rocket', 14, 10, 0], ['car', 14, 13, 0], ['artillery', 4, 16, 0], ['fighter', 17, 15, 0], ['bomber', 13, 15, 0],
       ['tank', 5, 2, 1], ['tank', 15, 4, 1], ['rifle', 2, 2, 1], ['rifle', 4, 3, 1], ['rifle', 16, 6, 1], ['rifle', 17, 3, 1],
-      ['rocket', 3, 5, 1], ['rocket', 14, 6, 1], ['car', 14, 3, 1], ['artillery', 4, 2, 1], ['fighter', 17, 1, 1], ['bomber', 13, 1, 1], ['tank', 15, 1, 1]],
+      ['rocket', 3, 5, 1], ['rocket', 14, 6, 1], ['car', 14, 3, 1], ['artillery', 4, 2, 1], ['fighter', 17, 1, 1], ['bomber', 13, 1, 1], ['tank', 15, 1, 1],
+      // more vehicles: a battle tank, a scout car and rocket artillery a side
+      ['tank', 5, 12, 0], ['car', 15, 11, 0], ['artillery', 4, 10, 0],
+      ['tank', 5, 5, 1], ['car', 14, 7, 1], ['artillery', 2, 6, 1]],
     buildings: [[3, 15, 0], [3, 1, 1]],
     factories: [[4, 15, 0], [16, 14, 0], [4, 1, 1], [16, 2, 1]],
     rigs: [[3, 13, 0], [3, 3, 1], [8, 4, null], [8, 12, null], [10, 10, null], [10, 6, null]],
@@ -282,7 +303,10 @@ export const LEVELS: Level[] = [
     // Azure has a gunboat more than Ember: at sea, moving first is no help, as the first to close in is the first fired on
     units: [['gunboat', 5, 7, 0], ['gunboat', 5, 9, 0], ['missileboat', 4, 8, 0], ['missileboat', 4, 11, 0], ['flakboat', 6, 8, 0], ['flakboat', 4, 5, 0],
       ['fighter', 1, 7, 0], ['bomber', 2, 9, 0], ['gunboat', 14, 7, 1], ['gunboat', 14, 9, 1], ['missileboat', 15, 8, 1], ['missileboat', 15, 11, 1],
-      ['flakboat', 13, 8, 1], ['flakboat', 15, 5, 1], ['fighter', 18, 7, 1], ['bomber', 17, 9, 1], ['gunboat', 5, 8, 0]],
+      ['flakboat', 13, 8, 1], ['flakboat', 15, 5, 1], ['fighter', 18, 7, 1], ['bomber', 17, 9, 1], ['gunboat', 5, 8, 0],
+      // more vehicles: one of each boat a side
+      ['gunboat', 6, 10, 0], ['missileboat', 4, 10, 0], ['flakboat', 6, 6, 0],
+      ['gunboat', 14, 12, 1], ['missileboat', 16, 11, 1], ['flakboat', 13, 4, 1]],
     buildings: [[2, 8, 0], [17, 8, 1]],
     factories: [[3, 7, 0], [3, 9, 0], [16, 7, 1], [16, 9, 1]],
     rigs: [[1, 5, 0], [18, 5, 1], [8, 4, null], [11, 4, null], [11, 12, null], [8, 12, null]],
@@ -312,7 +336,10 @@ export const LEVELS: Level[] = [
     units: [['tank', 2, 5, 0], ['tank', 4, 9, 0], ['rifle', 0, 4, 0], ['rifle', 2, 8, 0], ['rifle', 4, 6, 0], ['rocket', 1, 10, 0],
       ['rocket', 4, 13, 0], ['car', 2, 11, 0], ['car', 4, 3, 0], ['artillery', 0, 7, 0], ['fighter', 1, 13, 0], ['bomber', 0, 1, 0],
       ['tank', 17, 5, 1], ['tank', 15, 9, 1], ['rifle', 19, 4, 1], ['rifle', 17, 8, 1], ['rifle', 15, 6, 1], ['rocket', 18, 10, 1],
-      ['rocket', 15, 13, 1], ['car', 17, 11, 1], ['car', 15, 3, 1], ['artillery', 19, 7, 1], ['fighter', 18, 13, 1], ['bomber', 19, 1, 1]],
+      ['rocket', 15, 13, 1], ['car', 17, 11, 1], ['car', 15, 3, 1], ['artillery', 19, 7, 1], ['fighter', 18, 13, 1], ['bomber', 19, 1, 1],
+      // more vehicles: a battle tank, a scout car and rocket artillery a side
+      ['tank', 3, 9, 0], ['car', 4, 12, 0], ['artillery', 1, 8, 0],
+      ['tank', 18, 11, 1], ['car', 16, 15, 1], ['artillery', 18, 9, 1]],
     buildings: [[1, 3, 0], [18, 3, 1]],
     factories: [[2, 4, 0], [2, 12, 0], [17, 4, 1], [17, 12, 1]],
     rigs: [[2, 6, 0], [17, 6, 1], [12, 5, null], [7, 5, null], [13, 15, null], [6, 15, null]],
@@ -343,7 +370,10 @@ export const LEVELS: Level[] = [
       ['car', 3, 5, 0], ['artillery', 0, 7, 0], ['fighter', 1, 0, 0], ['bomber', 0, 1, 0], ['gunboat', 5, 10, 0], ['missileboat', 4, 12, 0],
       ['flakboat', 5, 12, 0], ['tank', 16, 4, 1], ['tank', 18, 6, 1], ['rifle', 19, 3, 1], ['rifle', 16, 7, 1], ['rifle', 15, 9, 1],
       ['rocket', 18, 8, 1], ['car', 16, 5, 1], ['artillery', 19, 7, 1], ['fighter', 18, 0, 1], ['bomber', 19, 1, 1], ['gunboat', 14, 10, 1],
-      ['missileboat', 15, 12, 1], ['flakboat', 14, 12, 1]],
+      ['missileboat', 15, 12, 1], ['flakboat', 14, 12, 1],
+      // more vehicles: a battle tank, a scout car and rocket artillery a side
+      ['tank', 2, 7, 0], ['car', 2, 4, 0], ['artillery', 1, 4, 0],
+      ['tank', 18, 4, 1], ['car', 13, 2, 1], ['artillery', 16, 2, 1]],
     buildings: [[1, 2, 0], [18, 2, 1]],
     factories: [[2, 1, 0], [3, 11, 0], [17, 1, 1], [16, 11, 1]],
     rigs: [[0, 5, 0], [19, 5, 1], [12, 5, null], [7, 5, null], [9, 14, null], [10, 14, null]],
@@ -381,7 +411,10 @@ export const LEVELS: Level[] = [
       ['tank', 13, 6, 1], ['rifle', 12, 5, 1], ['car', 14, 7, 1],
       ['rocket', 16, 5, 1], ['rifle', 17, 4, 1], ['artillery', 15, 8, 1],
       ['tank', 10, 12, 1], ['rifle', 5, 12, 1],
-      ['tank', 17, 13, 1], ['rifle', 18, 14, 1], ['car', 15, 13, 1], ['rocket', 14, 12, 1], ['bomber', 18, 15, 1], ['fighter', 12, 14, 1]],
+      ['tank', 17, 13, 1], ['rifle', 18, 14, 1], ['car', 15, 13, 1], ['rocket', 14, 12, 1], ['bomber', 18, 15, 1], ['fighter', 12, 14, 1],
+      // more vehicles: a battle tank, a scout car and rocket artillery a side
+      ['tank', 4, 2, 0], ['car', 7, 2, 0], ['artillery', 1, 1, 0],
+      ['tank', 13, 9, 1], ['car', 16, 12, 1], ['artillery', 17, 10, 1]],
     buildings: [[17, 14, 1]],
     factories: [[3, 1, 0], [16, 14, 1]],
     rigs: [[4, 7, 0], [18, 13, 1], [14, 0, null], [9, 8, null], [18, 6, null]],
@@ -421,9 +454,220 @@ export const LEVELS: Level[] = [
       // the south-west island
       ['tank', 3, 13, 1], ['rifle', 8, 14, 1], ['rocket', 2, 10, 1], ['artillery', 5, 15, 1], ['car', 4, 12, 1],
       // the bay
-      ['gunboat', 7, 6, 1], ['missileboat', 6, 5, 1], ['flakboat', 8, 4, 1]],
+      ['gunboat', 7, 6, 1], ['missileboat', 6, 5, 1], ['flakboat', 8, 4, 1],
+      // more vehicles: a battle tank, a scout car and rocket artillery a side
+      ['tank', 16, 13, 0], ['car', 16, 11, 0], ['artillery', 17, 12, 0],
+      ['tank', 2, 4, 1], ['car', 16, 3, 1], ['artillery', 1, 12, 1]],
     buildings: [[1, 1, 1]],
     factories: [[13, 12, 0], [1, 2, 1], [6, 4, 1]],
     rigs: [[19, 12, 0], [0, 4, 1], [18, 6, null], [0, 10, null]],
+  },
+  {
+    name: 'Mesa fort', palette: 'sand', campaign: true,
+    brief: 'Ember\'s fort sits on a mesa walled by cliffs, with a gate on the north road and one on the west road, and guns behind both. Shell the gates from outside with your rocket artillery, then break in.',
+    map: [
+      'MM....f.....MMM....M',
+      'M.......M.........MM',
+      '..============....M.',
+      '..=....f.....=..f...',
+      '..=..MM......=......',
+      '..=..M...~~..=...MM.',
+      '..=......~~..=......',
+      'f.=...f......=..f...',
+      '..=.......MMM=MMMMMM',
+      '..=..MM...M..=.....M',
+      '..=...M...M..=.....M',
+      '..=.......M..=.....M',
+      '..===============..M',
+      'M.f.......M.......MM',
+      'MM....f...M.......MM',
+      'MMM.......M.......MM',
+      'MMMM...f..MMMMMMMMMM',
+    ],
+    units: [
+      // Azure, the attackers, in the north-west corner
+      ['tank', 3, 2, 0], ['tank', 4, 2, 0], ['tank', 5, 2, 0], ['car', 6, 2, 0], ['car', 2, 4, 0],
+      ['artillery', 1, 1, 0], ['artillery', 0, 3, 0], ['artillery', 1, 5, 0], ['rifle', 0, 2, 0], ['rifle', 1, 3, 0], ['rifle', 3, 4, 0],
+      ['rocket', 2, 5, 0], ['rocket', 4, 3, 0], ['fighter', 1, 0, 0], ['bomber', 3, 0, 0],
+      // Ember, the defenders: a picket at the oasis
+      ['tank', 12, 5, 1], ['rifle', 8, 6, 1], ['artillery', 11, 3, 1], ['car', 12, 7, 1],
+      // the north gate, with a rifle squad up on the wall
+      ['tank', 13, 9, 1], ['artillery', 15, 10, 1], ['rocket', 12, 9, 1], ['rifle', 14, 8, 1],
+      // the west gate
+      ['tank', 11, 12, 1], ['artillery', 12, 14, 1], ['rocket', 10, 11, 1], ['rifle', 9, 12, 1],
+      // the headquarters guard
+      ['tank', 17, 13, 1], ['car', 15, 12, 1], ['rifle', 16, 14, 1], ['artillery', 17, 10, 1], ['fighter', 17, 9, 1], ['bomber', 18, 11, 1],
+      // more vehicles: rocket artillery behind the north gate, a tank behind the west gate, a scout car on the north road
+      ['artillery', 14, 10, 1], ['tank', 12, 12, 1], ['car', 13, 4, 1]],
+    buildings: [[16, 13, 1]],
+    factories: [[2, 1, 0], [15, 13, 1]],
+    rigs: [[1, 6, 0], [13, 14, 1], [8, 4, null], [17, 4, null], [5, 13, null]],
+  },
+  {
+    name: 'Deep forest', palette: 'pine', campaign: true,
+    brief: 'Thick forest hides Ember\'s army. Vehicles keep to the two roads round the lake; infantry can cut through the trees. Ember\'s headquarters stands in a clearing in the north-east.',
+    map: [
+      'Mffff..fff..ffff.MMM',
+      'fff..f..ffff..f...MM',
+      'ff..fff..ff...f...f.',
+      'f..ff..f.ff.f...=.ff',
+      'ff..f....========.ff',
+      'f..ffff..=ff..f.=.ff',
+      'ff..f..f.=..fff.=.f.',
+      'f.ff..ff.=.~~~f.=..f',
+      '..========~~~~f.=.ff',
+      'f.=..ff..f~~~~..=.f.',
+      'f.=.ff..ff.~~f..=..f',
+      '..=..f.ff..f..ff=.ff',
+      'f.=.f..ff.f..f..=..f',
+      '..=....f..ff.f..=.f.',
+      '..===============.f.',
+      'f....f..ff...ff..fff',
+      'MMf..ff...fff..ffMMM',
+    ],
+    units: [
+      // Azure, the attackers, in the south-west corner
+      ['tank', 2, 12, 0], ['tank', 2, 11, 0], ['tank', 4, 14, 0], ['car', 5, 14, 0], ['car', 2, 15, 0],
+      ['artillery', 0, 13, 0], ['artillery', 1, 14, 0], ['artillery', 3, 15, 0], ['rifle', 1, 11, 0], ['rifle', 3, 12, 0], ['rifle', 0, 14, 0],
+      ['rocket', 1, 12, 0], ['rocket', 4, 13, 0], ['fighter', 0, 16, 0], ['bomber', 4, 16, 0],
+      // Ember, the defenders: the western road where it leaves the lake
+      ['tank', 9, 6, 1], ['rocket', 8, 7, 1], ['artillery', 12, 5, 1], ['rifle', 7, 8, 1], ['car', 10, 4, 1],
+      // the eastern road
+      ['tank', 16, 10, 1], ['rocket', 15, 10, 1], ['artillery', 17, 8, 1], ['rifle', 17, 11, 1], ['car', 14, 13, 1],
+      // infantry hiding in the trees
+      ['rifle', 5, 10, 1], ['rocket', 11, 12, 1],
+      // the headquarters guard
+      ['tank', 16, 3, 1], ['rifle', 15, 2, 1], ['car', 15, 4, 1], ['artillery', 17, 1, 1], ['fighter', 19, 2, 1], ['bomber', 14, 1, 1],
+      // more vehicles: a tank and rocket artillery on each road
+      ['tank', 9, 5, 1], ['artillery', 11, 6, 1], ['tank', 16, 7, 1], ['artillery', 18, 10, 1]],
+    buildings: [[16, 2, 1]],
+    factories: [[3, 13, 0], [17, 2, 1]],
+    rigs: [[1, 15, 0], [17, 3, 1], [6, 6, null], [12, 2, null], [12, 15, null]],
+  },
+  {
+    name: 'Snow pass', palette: 'snow', campaign: true,
+    brief: 'The road climbs through the mountains in three valleys, and Ember holds every bend. Its headquarters waits at the top. Infantry can climb the ridges between the valleys to get round the guns.',
+    map: [
+      'MM..f...ff.....f..MM',
+      'M......f.....M.....M',
+      '..================..',
+      '..=....ff.......f...',
+      '..=MMMMMMMMMMMMMMMMM',
+      '..=..MMM..MMMM..MMMM',
+      'f.=.....f....f.....M',
+      '..=..ff.....~~~...f.',
+      '..================..',
+      'f...f.....~~...f.=..',
+      'MMMMMMMMMMMMMMMM.=..',
+      'MMMMM..MMMMMMMMM.=.f',
+      'f......f.......f.=..',
+      '..ff.....f....f..=..',
+      '.=================..',
+      '...f......ff.....f.M',
+      'MM....ff.....MMM..MM',
+    ],
+    units: [
+      // Azure, the attackers, at the foot of the pass in the south-west
+      ['tank', 1, 14, 0], ['tank', 3, 14, 0], ['tank', 5, 14, 0], ['car', 7, 14, 0], ['car', 4, 13, 0],
+      ['artillery', 0, 15, 0], ['artillery', 2, 16, 0], ['artillery', 4, 15, 0], ['rifle', 0, 12, 0], ['rifle', 1, 13, 0], ['rifle', 5, 12, 0],
+      ['rocket', 3, 12, 0], ['rocket', 6, 15, 0], ['fighter', 0, 14, 0], ['bomber', 5, 16, 0],
+      // Ember, the defenders: the first bend, in the south-east
+      ['tank', 17, 12, 1], ['artillery', 19, 9, 1], ['rocket', 18, 11, 1], ['rifle', 16, 12, 1], ['car', 18, 13, 1],
+      // the middle valley
+      ['tank', 9, 8, 1], ['artillery', 11, 6, 1], ['rocket', 8, 7, 1], ['rifle', 6, 9, 1], ['car', 13, 9, 1],
+      // the second bend, in the north-west
+      ['tank', 2, 5, 1], ['artillery', 0, 3, 1], ['rifle', 1, 6, 1], ['rocket', 3, 4, 1],
+      // lookouts up on the ridges
+      ['rifle', 10, 10, 1], ['rocket', 6, 4, 1],
+      // the headquarters guard
+      ['tank', 16, 2, 1], ['car', 15, 3, 1], ['artillery', 17, 0, 1], ['rifle', 17, 3, 1], ['fighter', 14, 0, 1], ['bomber', 12, 1, 1],
+      // more vehicles: a tank at the first bend, rocket artillery in the middle valley
+      ['tank', 17, 9, 1], ['artillery', 12, 9, 1]],
+    buildings: [[17, 1, 1]],
+    factories: [[2, 15, 0], [18, 2, 1]],
+    rigs: [[4, 16, 0], [19, 3, 1], [3, 6, null], [14, 12, null], [9, 1, null]],
+  },
+  {
+    name: 'Cape harbour', palette: 'grass', campaign: true,
+    brief: 'Ember\'s headquarters is at the tip of a long cape, with guns along it and a harbour on the bay. March up the cape road, or build boats at your factory on the bay and come round by sea.',
+    map: [
+      '~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~..f~~~~',
+      '~~~f~~~~~~~~..M..~~~',
+      '~~~~~~~~~~~f.==..f~~',
+      '~~~~~~~~~~~..=...~~~',
+      '~~~~~~~~~~~~.=.f.~~~',
+      '~~~~~f~~~~~~.=..~~~~',
+      '~~~~~~~~~~~~f=.~~~~~',
+      '..~~~~~~~~~~.=..~~~~',
+      '...~~~~~~~~..=.f.~~~',
+      'f...~~~~~~~..=...~~~',
+      '..f..~~~~~~f.=..f~~~',
+      '......~~~~..f=....~~',
+      '.=============....~~',
+      '..f....f..M....f..~~',
+      'M....ff.....f.....~~',
+      'MM..f....MM....f.~~~',
+    ],
+    units: [
+      // Azure, the attackers, on the mainland in the south-west, with boats in the bay
+      ['tank', 1, 13, 0], ['tank', 2, 13, 0], ['tank', 3, 13, 0], ['car', 4, 13, 0], ['car', 0, 12, 0],
+      ['artillery', 1, 14, 0], ['artillery', 3, 15, 0], ['artillery', 2, 12, 0], ['rifle', 0, 10, 0], ['rifle', 1, 11, 0], ['rifle', 4, 14, 0],
+      ['rocket', 3, 11, 0], ['rocket', 0, 14, 0], ['gunboat', 4, 9, 0], ['missileboat', 5, 10, 0], ['flakboat', 6, 11, 0],
+      ['fighter', 1, 15, 0], ['bomber', 2, 16, 0],
+      // Ember, the defenders: the neck of the cape
+      ['tank', 13, 12, 1], ['artillery', 15, 12, 1], ['rocket', 12, 10, 1], ['rifle', 14, 11, 1], ['car', 14, 13, 1], ['tank', 16, 14, 1],
+      // halfway up the cape
+      ['tank', 13, 8, 1], ['artillery', 14, 9, 1], ['rifle', 12, 6, 1], ['rocket', 14, 6, 1],
+      // the headquarters at the tip, with coastal guns
+      ['tank', 13, 4, 1], ['rifle', 15, 3, 1], ['artillery', 12, 4, 1], ['car', 14, 3, 1], ['artillery', 13, 2, 1],
+      // the harbour's boats, and aircraft
+      ['gunboat', 10, 6, 1], ['missileboat', 9, 3, 1], ['flakboat', 11, 7, 1], ['fighter', 15, 5, 1], ['bomber', 16, 5, 1]],
+    buildings: [[16, 2, 1]],
+    factories: [[5, 12, 0], [16, 3, 1], [12, 8, 1]],
+    rigs: [[2, 15, 0], [14, 4, 1], [8, 4, null], [17, 14, null], [1, 8, null]],
+  },
+  {
+    name: 'Ember capital', palette: 'snow', campaign: true,
+    brief: 'The last mission. Ember\'s capital stands behind a moat with two bridges, and it has two factories and its biggest army yet. Clear the roads to the bridges, then take its headquarters.',
+    map: [
+      'MM..f....f.~f......f',
+      'M.....ff...~.f....f.',
+      '..f........~........',
+      '....ff.....~..M..M..',
+      '===========b====....',
+      '..f..f.....~.f..=..f',
+      'f.....M....~....=...',
+      '..M.f......~.M..=.M.',
+      '.f.........~....=...',
+      '...........~~~~~b~~~',
+      '..f...f.....f...=...',
+      '.....M.....f....=..f',
+      'f..f......f.....=...',
+      '=================...',
+      '..f....M.....f....f.',
+      'M....f....ff....M...',
+      'MM......f.....f..MMM',
+    ],
+    units: [
+      // Azure, the attackers, in the south-west
+      ['tank', 0, 13, 0], ['tank', 1, 13, 0], ['tank', 2, 13, 0], ['tank', 3, 13, 0], ['car', 4, 13, 0], ['car', 5, 13, 0],
+      ['artillery', 1, 15, 0], ['artillery', 2, 15, 0], ['artillery', 1, 12, 0], ['rifle', 0, 14, 0], ['rifle', 3, 14, 0], ['rifle', 2, 12, 0],
+      ['rocket', 4, 14, 0], ['rocket', 3, 15, 0], ['fighter', 0, 16, 0], ['bomber', 4, 16, 0],
+      // Ember, the defenders: the west bridge
+      ['tank', 12, 4, 1], ['artillery', 13, 2, 1], ['rocket', 12, 3, 1], ['rifle', 10, 3, 1], ['rifle', 10, 5, 1],
+      // the south bridge
+      ['tank', 16, 8, 1], ['artillery', 17, 8, 1], ['rocket', 15, 8, 1], ['rifle', 16, 10, 1],
+      // the crossroads south-east of the city
+      ['tank', 15, 13, 1], ['car', 17, 12, 1], ['artillery', 17, 14, 1], ['rifle', 14, 12, 1],
+      // out on the west road
+      ['tank', 7, 4, 1], ['car', 6, 5, 1], ['rifle', 8, 3, 1], ['rocket', 8, 5, 1],
+      // the headquarters guard
+      ['tank', 16, 5, 1], ['rifle', 15, 4, 1], ['car', 18, 5, 1], ['artillery', 17, 6, 1], ['fighter', 18, 2, 1], ['bomber', 14, 1, 1],
+      // more vehicles: a tank and rocket artillery behind each bridge
+      ['tank', 13, 4, 1], ['artillery', 12, 6, 1], ['tank', 16, 11, 1], ['artillery', 14, 8, 1]],
+    buildings: [[16, 4, 1]],
+    factories: [[1, 14, 0], [17, 4, 1], [14, 6, 1]],
+    rigs: [[3, 16, 0], [19, 1, 1], [8, 8, null], [5, 2, null], [19, 12, null]],
   },
 ];

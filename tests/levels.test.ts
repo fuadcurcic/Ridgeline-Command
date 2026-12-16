@@ -42,6 +42,11 @@ describe.each(LEVELS.map((l, i) => [i + 1, l] as const))('level %i', (_, level) 
   it('starts every unit as something its factories could build', () => {
     for (const [type] of level.units) if (level.buildable) expect(level.buildable, type).toContain(type);
   });
+
+  it('gives each army at least seven vehicles: tanks, scout cars, rocket artillery and boats', () => {
+    const vehicle = (type: keyof typeof UNITS) => ['wheel', 'tread', 'sea'].includes(UNITS[type].mc);
+    for (const team of [0, 1]) expect(level.units.filter(u => u[3] === team && vehicle(u[0])).length, `team ${team}`).toBeGreaterThanOrEqual(7);
+  });
 });
 
 describe.each(LEVELS.map((l, i) => [i + 1, l] as const))('level %i factories', (_, level) => {
@@ -88,7 +93,7 @@ describe('the sea battle', () => {
 describe('the two sets of levels', () => {
   it('has ten skirmish battles first, then the campaign missions, numbered apart', () => {
     expect(levelsIn('skirmish')).toEqual([...Array(10).keys()]);
-    expect(levelsIn('campaign').length).toBeGreaterThanOrEqual(2);
+    expect(levelsIn('campaign').length).toBeGreaterThanOrEqual(7);
     expect(levelsIn('campaign').every(i => i >= 10)).toBe(true); // saved wins are by place in LEVELS: new ones go at the end
     expect(LEVELS.map(setOf).filter(s => s === 'campaign')).toHaveLength(levelsIn('campaign').length);
   });

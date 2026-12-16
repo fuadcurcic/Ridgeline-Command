@@ -105,6 +105,14 @@ describe('combat', () => {
     for (const t of UNIT_ORDER.filter(isAir)) expect(DAMAGE.rocket[t], t).toBe(0);
   });
 
+  it('rifle squads hit rocket teams harder than any other target, and scout cars hit infantry harder than armour', () => {
+    for (const t of UNIT_ORDER.filter(t => t !== 'rocket')) expect(DAMAGE.rifle.rocket, t).toBeGreaterThan(DAMAGE.rifle[t]);
+    for (const inf of UNIT_ORDER.filter(t => UNITS[t].mc === 'foot')) {
+      for (const armour of ['car', 'tank'] as UnitType[]) expect(DAMAGE.car[inf], `${inf} vs ${armour}`).toBeGreaterThan(DAMAGE.car[armour]);
+      expect(DAMAGE.car[inf], inf).toBeLessThan(UNITS[inf].health); // still two hits, not one
+    }
+  });
+
   it('some weapons still cannot reach aircraft', () => {
     expect(canHit('tank', 'bomber')).toBe(false);
     expect(canHit('rocket', 'fighter')).toBe(false);

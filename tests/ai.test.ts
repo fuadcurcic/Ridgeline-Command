@@ -24,11 +24,13 @@ describe('computer opponent', () => {
     expect(a.target).toBeUndefined();
   });
 
+  // A battle that stalls runs all 80 turns while both sides keep buying, and the computer slows as its army grows:
+  // Ember capital takes about 10 s, so these get more than the default 5 s.
   it.each(LEVELS.map(l => [l.name, l] as const))('only ever makes legal moves through a whole battle on %s', (_, level) => {
     const b = new Battle(level);
     for (let i = 0; i < 80 && b.winner() === null; i++) playTurn(b); // move() and attack() throw on illegal actions
     expect(b.round).toBeGreaterThan(1);
-  });
+  }, 30_000);
 });
 
 describe('computer opponent and headquarters', () => {
