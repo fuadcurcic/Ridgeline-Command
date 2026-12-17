@@ -629,7 +629,7 @@ export const LEVELS: Level[] = [
   },
   {
     name: 'Ember capital', palette: 'snow', campaign: true,
-    brief: 'The last mission. Ember\'s capital stands behind a moat with two bridges, and it has two factories and its biggest army yet. Clear the roads to the bridges, then take its headquarters.',
+    brief: 'Ember\'s capital stands behind a moat with two bridges, and it has two factories and its biggest army yet. Clear the roads to the bridges, then take its headquarters.',
     map: [
       'MM..f....f.~f......f',
       'M.....ff...~.f....f.',
@@ -669,5 +669,136 @@ export const LEVELS: Level[] = [
     buildings: [[16, 4, 1]],
     factories: [[1, 14, 0], [17, 4, 1], [14, 6, 1]],
     rigs: [[3, 16, 0], [19, 1, 1], [8, 8, null], [5, 2, null], [19, 12, null]],
+  },
+  {
+    name: 'Ember fleet', palette: 'grass', campaign: true,
+    brief: 'The capital has fallen, but Ember\'s fleet still holds the open sea round its island headquarters in the north-east. Both sides build boats and aircraft only, and nobody can land infantry: sink or shoot down everything Ember has.',
+    buildable: ['fighter', 'bomber', 'gunboat', 'missileboat', 'flakboat'],
+    map: [
+      '~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~f..~~',
+      '~~~~~~~~~~~~~~~...f~',
+      '~~.f.~~~~~~~~~~...~~',
+      '~~.M.~~~~~~~~f~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~.ff.~~~~~~~~',
+      '~~~~~~~~f..M~~~~~~~~',
+      '~~~~~~~~~..~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~M~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~f.~~~',
+      '~f..~~~~~~~~~~~..~~~',
+      '~...~~~~~~~~M~~~~~~~',
+      '~.f.~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~',
+    ],
+    units: [
+      // Azure, the attackers: a fleet round the island base in the south-west
+      ['gunboat', 4, 12, 0], ['gunboat', 5, 13, 0], ['gunboat', 4, 14, 0], ['missileboat', 2, 12, 0], ['missileboat', 0, 13, 0],
+      ['missileboat', 4, 11, 0], ['flakboat', 3, 12, 0], ['flakboat', 5, 14, 0], ['fighter', 2, 14, 0], ['bomber', 1, 14, 0], ['bomber', 2, 15, 0],
+      // Ember, the defenders: the headquarters island
+      ['gunboat', 16, 4, 1], ['flakboat', 14, 3, 1], ['missileboat', 18, 1, 1], ['fighter', 17, 2, 1], ['bomber', 15, 2, 1],
+      // round the middle island
+      ['gunboat', 7, 8, 1], ['gunboat', 12, 8, 1], ['missileboat', 10, 6, 1], ['flakboat', 9, 10, 1],
+      // the eastern lane, by the south-east island
+      ['gunboat', 14, 12, 1], ['missileboat', 17, 11, 1], ['flakboat', 16, 14, 1],
+      // the north-western island
+      ['gunboat', 6, 3, 1], ['missileboat', 3, 6, 1],
+      // more boats round the middle island, picked with npm run sim: without them Azure won 9 of 9 on Hard
+      ['missileboat', 13, 7, 1], ['missileboat', 12, 10, 1], ['gunboat', 11, 9, 1]],
+    buildings: [[16, 2, 1]],
+    factories: [[3, 13, 0], [17, 3, 1]],
+    rigs: [[5, 15, 0], [18, 4, 1], [7, 12, null], [11, 3, null], [13, 9, null]],
+  },
+  {
+    name: 'Island chain', palette: 'pine', campaign: true,
+    brief: 'Nine islands, joined by bridges over narrow channels. Ember holds eight of them, with its headquarters on the north-east island and a group at every crossing. Boats of every kind sail under the bridges, so the channels go everywhere.',
+    map: [
+      'ff..~~~~..ff~~~Mf..~',
+      'f....~~...f..~~....~',
+      '...f.~~..====bb===.~',
+      '..=.f~~f.=..f~~f.=.~',
+      '~.=..~~..=.~~~~..=f~',
+      '~~b~~~~~~b~~~~~~~b~~',
+      '~~b~~~~~~b~~~~~~~b~~',
+      'f.=..~~.f=..f~~..=f.',
+      '..===bb======bb===..',
+      '.f=.~~~.f.=f.~~f...f',
+      '~~b~~~~~~~b~~~~~~~~~',
+      '~~b~~~~~~~b~~~~~~~~~',
+      '..=.~~~.f.=.~~~~.f..',
+      'f.=..~~...=f.~~.f...',
+      '..===bb======bb==..f',
+      '.f..f~~.ff..f~~..f..',
+      'MM..~~~~..f.~~~.ffMM',
+    ],
+    units: [
+      // Azure, the attackers, on the south-west island, with boats in the channels next to it
+      ['tank', 2, 14, 0], ['tank', 3, 14, 0], ['tank', 4, 14, 0], ['car', 2, 13, 0], ['car', 2, 12, 0],
+      ['artillery', 1, 14, 0], ['artillery', 3, 15, 0], ['rifle', 1, 12, 0], ['rifle', 0, 14, 0], ['rifle', 4, 13, 0],
+      ['rocket', 1, 13, 0], ['rocket', 3, 13, 0], ['fighter', 2, 16, 0], ['bomber', 3, 16, 0],
+      ['gunboat', 5, 12, 0], ['missileboat', 4, 16, 0], ['flakboat', 5, 15, 0],
+      // Ember, the defenders: the west island, over the bridge from you
+      ['tank', 2, 8, 1], ['rocket', 3, 9, 1],
+      // the south island
+      ['tank', 8, 14, 1], ['rocket', 7, 15, 1], ['car', 10, 13, 1], ['artillery', 11, 15, 1],
+      // the middle island, where four bridges meet
+      ['tank', 8, 8, 1], ['artillery', 11, 7, 1], ['rifle', 7, 7, 1], ['rocket', 12, 9, 1],
+      // the east island
+      ['tank', 15, 8, 1], ['artillery', 18, 8, 1], ['rifle', 16, 9, 1],
+      // the north island
+      ['tank', 9, 3, 1], ['artillery', 11, 1, 1], ['rocket', 8, 4, 1],
+      // the headquarters island
+      ['tank', 17, 2, 1], ['rifle', 17, 1, 1], ['car', 16, 3, 1], ['artillery', 16, 1, 1], ['fighter', 15, 1, 1], ['bomber', 17, 0, 1],
+      // boats in the channels
+      ['gunboat', 6, 7, 1], ['missileboat', 13, 4, 1], ['flakboat', 14, 10, 1], ['gunboat', 19, 5, 1],
+      // a tank more on the west and south islands, picked with npm run sim: without them Azure won 5 of 9 on Hard
+      ['tank', 3, 8, 1], ['tank', 9, 13, 1]],
+    buildings: [[18, 1, 1]],
+    factories: [[3, 12, 0], [18, 2, 1]],
+    rigs: [[0, 15, 0], [18, 3, 1], [1, 1, null], [18, 13, null], [6, 5, null]],
+  },
+  {
+    name: 'Oil fields', palette: 'sand', campaign: true,
+    brief: 'A desert oil field, criss-crossed by roads. Ember owns three of its pumpjacks and they pay for a new unit nearly every round, so the longer you wait, the more it has. Take the free rigs and Ember\'s, then its headquarters in the north-east.',
+    map: [
+      'MMM...f......f...MMM',
+      'M.....MM........f..M',
+      '..f........M.....=..',
+      '..================.f',
+      'M.=..MM...=...M..=..',
+      '..=..M..f.=f....M=.M',
+      'M.=f...M..=.MM...=..',
+      '..=..f...M=...f..=f.',
+      'f.================.M',
+      '..=.M...f.=..~~.f=..',
+      'M.=.M.f...=f~~~..=.M',
+      '..=....MM.=..~.M.=..',
+      '..=f.....f=.M....=M.',
+      '..=..f....=...f..=..',
+      '..================.M',
+      '.....f....MM.....fMM',
+      'MM......f.....M..MMM',
+    ],
+    units: [
+      // Azure, the attackers, in the south-west corner
+      ['tank', 2, 14, 0], ['tank', 3, 14, 0], ['tank', 4, 14, 0], ['car', 5, 14, 0], ['car', 2, 13, 0],
+      ['artillery', 0, 15, 0], ['artillery', 2, 16, 0], ['artillery', 1, 12, 0], ['rifle', 0, 14, 0], ['rifle', 3, 15, 0], ['rifle', 1, 13, 0],
+      ['rocket', 2, 15, 0], ['rocket', 4, 15, 0], ['fighter', 3, 16, 0], ['bomber', 4, 16, 0],
+      // Ember, the defenders: a picket on the west road
+      ['tank', 2, 6, 1], ['rifle', 1, 7, 1],
+      // the north-west field
+      ['tank', 7, 4, 1], ['rifle', 8, 5, 1], ['artillery', 6, 6, 1], ['rocket', 9, 7, 1],
+      // the crossroads in the middle
+      ['tank', 11, 8, 1], ['car', 10, 9, 1], ['rocket', 9, 8, 1],
+      // the south-east field
+      ['tank', 16, 12, 1], ['artillery', 16, 10, 1], ['rifle', 14, 12, 1], ['car', 17, 13, 1],
+      // the north-east field and the headquarters
+      ['tank', 16, 4, 1], ['artillery', 15, 6, 1], ['rifle', 18, 1, 1], ['tank', 18, 3, 1], ['car', 12, 4, 1],
+      ['fighter', 19, 2, 1], ['bomber', 19, 4, 1], ['rocket', 17, 5, 1]],
+    buildings: [[18, 2, 1]],
+    factories: [[1, 15, 0], [17, 2, 1]],
+    rigs: [[0, 13, 0], [8, 6, 1], [13, 5, 1], [15, 12, 1], [6, 11, null], [4, 5, null], [12, 13, null], [8, 1, null]],
   },
 ];

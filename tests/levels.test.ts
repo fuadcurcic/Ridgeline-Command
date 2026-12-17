@@ -1,5 +1,6 @@
 import { LEVELS, MAP_H, MAP_W, levelsIn, setOf } from '../src/data/levels';
 import { BOATS, MOVE_COST, UNITS, type Tile } from '../src/data/rules';
+import { canStop } from '../src/engine/battle';
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 /** Whether the square at x,y has water right next to it (up, down, left or right): a factory there builds boats. */
@@ -17,7 +18,7 @@ describe.each(LEVELS.map((l, i) => [i + 1, l] as const))('level %i', (_, level) 
   it('places every unit on a tile it can stand on, one per tile', () => {
     const seen = new Set<string>();
     for (const [type, x, y] of level.units) {
-      expect(MOVE_COST[UNITS[type].mc][level.map[y][x] as Tile], `${type} at ${x},${y}`).toBeGreaterThan(0);
+      expect(canStop(type, level.map[y][x] as Tile), `${type} at ${x},${y}`).toBe(true); // and no boat under a bridge
       expect(seen.has(`${x},${y}`), `two units at ${x},${y}`).toBe(false);
       seen.add(`${x},${y}`);
     }
@@ -110,7 +111,12 @@ describe.each(levelsIn('campaign').map(i => [LEVELS[i].name, LEVELS[i]] as const
     expect((level.factories ?? []).some(f => f[2] === 0)).toBe(true);
   });
 
-  it('lets infantry from the attacker\'s factory walk to the enemy headquarters', () => {
+  it('lets infantry from the attacker\'s factory walk to the enemy headquarters (unless it is a sea mission, with no infantry)', () => {
+    const infantry = (type: keyof typeof UNITS) => UNITS[type].mc === 'foot';
+    if (level.buildable && !level.buildable.some(infantry)) {
+      expect(level.units.some(u => infantry(u[0]))).toBe(false); // so the only way to win is to destroy Ember's army
+      return;
+    }
     const [fx, fy] = level.factories!.find(f => f[2] === 0)!, [hx, hy] = level.buildings[0];
     const seen = new Set([`${fx},${fy}`]), queue = [[fx, fy]];
     while (queue.length) {

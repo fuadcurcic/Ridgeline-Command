@@ -37,6 +37,11 @@ export const inBounds = (x: number, y: number) => x >= 0 && y >= 0 && x < MAP_W 
 export const isAir = (t: UnitType) => UNITS[t].mc === 'air';
 /** Boats sail on water only. */
 export const isSea = (t: UnitType) => UNITS[t].mc === 'sea';
+/**
+ * Whether a `t` can end its move on `tile`: anywhere it can enter, except that boats only pass under a bridge. A square
+ * holds one unit, and a bridge's belongs to the land units crossing it, so a boat parked under one would block the road.
+ */
+export const canStop = (t: UnitType, tile: Tile) => MOVE_COST[UNITS[t].mc][tile] > 0 && !(isSea(t) && tile === 'b');
 /** Whether an `a` unit's weapons can reach a `d` unit at all. */
 export const canHit = (a: UnitType, d: UnitType) => DAMAGE[a][d] > 0;
 /** Units that fire from more than one square away (rocket artillery, missile boats). They cannot fire after moving, and no shot to or from them is answered. */
@@ -189,7 +194,10 @@ export class Battle {
   unitsOf(team: Team) { return this.units.filter(u => u.team === team) }
   ready(team: Team = this.turn) { return this.units.filter(u => u.team === team && !u.done) }
 
-  /** Every tile the unit can reach this turn (Dijkstra over move points). */
+  /**
+   * Every tile the unit can reach this turn (Dijkstra over move points). It can end its move on those with canEnd: not
+   * where another unit stands, and for a boat not under a bridge (see canStop).
+   */
   reachable(u: Unit): Reach {
     const { mc, mp } = UNITS[u.type];
     const best: Reach = new Map([[key(u.x, u.y), { x: u.x, y: u.y, cost: 0, prev: null, canEnd: true }]]);
@@ -201,10 +209,10 @@ export class Battle {
       for (const [dx, dy] of DIRS) {
         const nx = x + dx, ny = y + dy;
         if (!inBounds(nx, ny)) continue;
-        const step = MOVE_COST[mc][this.tile(nx, ny)];
+        const tile = this.tile(nx, ny), step = MOVE_COST[mc][tile];
         if (!step) continue;
         const other = this.unitAt(nx, ny);
-        if (other && other.team !== u.team) continue; // enemies block
+        if (other && other.team !== u.team && !(mc === 'sea' && tile === 'b')) continue; // enemies block, but a boat sails under one on a bridge
         const nc = cost + step;
         if (nc > mp) continue;
         const seen = best.get(key(nx, ny));
@@ -214,7 +222,7 @@ export class Battle {
         }
       }
     }
-    for (const s of best.values()) { const o = this.unitAt(s.x, s.y); s.canEnd = !o || o === u }
+    for (const s of best.values()) { const o = this.unitAt(s.x, s.y); s.canEnd = o === u || (!o && canStop(u.type, this.tile(s.x, s.y))) }
     return best;
   }
 

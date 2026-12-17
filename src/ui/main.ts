@@ -4,7 +4,7 @@ import { CAPTURE_TURNS, DAMAGE, DIFFICULTY, DIFFICULTY_ORDER, INCOME, MOVE_COST,
 import { Battle, DIRS, canCapture, canHit, canTakeRig, distance, inBounds, isAir, isRanged, isSea, key, repairCost, type Building, type Factory, type Reach, type Rig, type Unit } from '../engine/battle';
 import { ZONE, chooseBuild, nextAction } from '../engine/ai';
 import { PALETTES, TEAM_COLORS, TILE as T, type Colors } from '../render/palette';
-import { drawWaterShimmer, paintTerrain } from '../render/terrain';
+import { drawWaterShimmer, paintBridgeDecks, paintTerrain } from '../render/terrain';
 import { drawUnit, unitIcon } from '../render/units';
 import { Effects, label } from '../render/effects';
 import { circle, roundRect } from '../render/shapes';
@@ -22,6 +22,9 @@ const canvas = $<HTMLCanvasElement>('c');
 const g = canvas.getContext('2d')!;
 const bg = document.createElement('canvas');
 bg.width = MAP_W * T; bg.height = MAP_H * T;
+/** The bridge decks alone, painted with the map: drawn back over a boat as it passes under a bridge. */
+const decks = document.createElement('canvas');
+decks.width = bg.width; decks.height = bg.height;
 /** The board shows VIEW_W x VIEW_H squares at the usual size; the rest of the map is a scroll away. */
 const VIEW_W = 16, VIEW_H = 11;
 const scroller = $('scroller');
@@ -855,6 +858,12 @@ function tint(r: Reach, fill: string, edge: string) {
   }
 }
 
+/** Puts back the deck of each bridge square a boat drawn at `v` overlaps (only while it sails under one: it never stops there). */
+function underBridge(v: { px: number; py: number }) {
+  for (const y of new Set([Math.floor(v.py / T), Math.ceil(v.py / T)])) for (const x of new Set([Math.floor(v.px / T), Math.ceil(v.px / T)]))
+    if (inBounds(x, y) && battle.tile(x, y) === 'b') g.drawImage(decks, x * T, y * T, T, T, x * T, y * T, T, T);
+}
+
 let lastFrame = 0;
 function frame(now: number) {
   edgeScroll(Math.min(0.05, (now - (lastFrame || now)) / 1000));
@@ -888,9 +897,12 @@ function frame(now: number) {
   const rings = phase === 'act' ? acts : phase === 'select' ? [...targets] : [];
   for (const e of rings) { g.strokeStyle = `rgba(255,60,40,${0.6 + 0.4 * pulse})`; g.lineWidth = 3; g.strokeRect(e.x * T + 3, e.y * T + 3, T - 6, T - 6) }
 
-  // units: everything that still has a view (dying units keep theirs until the explosion ends)
+  // units: everything that still has a view (dying units keep theirs until the explosion ends). Boats come first, then
+  // the deck of any bridge a boat is passing under goes back on top of it, then the land units (on the bridges too)
   const sorted = battle.units.filter(u => views.has(u.id)).sort((a, b) => (Number(isAir(a.type)) - Number(isAir(b.type))) || view(a).py - view(b).py);
-  for (const u of sorted) {
+  const boats = sorted.filter(u => isSea(u.type));
+  for (const u of [...boats, null, ...sorted.filter(u => !isSea(u.type))]) {
+    if (!u) { for (const b of boats) underBridge(view(b)); continue }
     const v = view(u), cx = v.px + T / 2, cy = v.py + T / 2;
     const greyed = u.done && phase !== 'over' && u.team === battle.turn;
     if (u === sel) { g.strokeStyle = '#ffe066'; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, cy + 14, 19 + pulse * 2, 7 + pulse, 0, 0, Math.PI * 2); g.stroke() }
@@ -940,8 +952,9 @@ function frame(now: number) {
 
 /** The battlefield's fixed part, once per battle: terrain, headquarters and the overview. Plain ground until the map's tiles have loaded. */
 function paintMap() {
-  const L = LEVELS[level], c = bg.getContext('2d')!;
-  if (tilesLoaded(L.palette)) imageMap = paintTerrain(c, L.map, L.palette);
+  const L = LEVELS[level], c = bg.getContext('2d')!, d = decks.getContext('2d')!;
+  d.clearRect(0, 0, decks.width, decks.height);
+  if (tilesLoaded(L.palette)) { imageMap = paintTerrain(c, L.map, L.palette); paintBridgeDecks(d, L.map, L.palette, imageMap) }
   else { imageMap = true; c.fillStyle = colors.f1; c.fillRect(0, 0, bg.width, bg.height) }
   for (const h of battle.buildings) drawBuilding(c, h.x, h.y, h.team);
   for (const f of battle.factories) drawFactory(c, f.x, f.y, f.team);

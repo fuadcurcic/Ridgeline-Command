@@ -196,12 +196,12 @@ describe('computer opponent and boats', () => {
   });
 
   it('a boat with nothing it can reach waits, and the turn still ends', () => {
-    const lake = { ...lvl([['tank', 2, 12, 0], ['gunboat', 10, 1, 1]]), map: [sea, ...Array(MAP_H - 1).fill(open)] };
+    const lake = { ...lvl([['tank', 2, 12, 0], ['gunboat', 10, 0, 1]]), map: [sea, ...Array(MAP_H - 1).fill(open)] };
     const b = new Battle(lake);
     b.endTurn();
     playTurn(b);
     expect(b.turn).toBe(0);
-    expect(b.unitsOf(1)[0]).toMatchObject({ x: 10, y: 1 });
+    expect(b.unitsOf(1)[0]).toMatchObject({ x: 10, y: 0 });
   });
 });
 

@@ -1,7 +1,7 @@
 // Saved progress, kept in the browser (localStorage) under one key, so "Clear saved progress" has one entry to remove.
 import { LEVELS } from '../data/levels';
-import { CAPTURE_TURNS, DIFFICULTY_ORDER, MOVE_COST, RIG_CAPTURE_TURNS, STARTING_FUNDS, UNITS, UNIT_ORDER, type Difficulty, type Tile, type UnitType } from '../data/rules';
-import { inBounds, type BattleState, type Building, type Rig, type Unit } from '../engine/battle';
+import { CAPTURE_TURNS, DIFFICULTY_ORDER, RIG_CAPTURE_TURNS, STARTING_FUNDS, UNITS, UNIT_ORDER, type Difficulty, type Tile, type UnitType } from '../data/rules';
+import { canStop, inBounds, type BattleState, type Building, type Rig, type Unit } from '../engine/battle';
 
 export const SAVE_KEY = 'ridgeline-save';
 /** Keys from before this save format: read once to carry progress over, and removed by writeSave and clearSave. */
@@ -87,7 +87,7 @@ export function checkBattle(b: any): SavedBattle | null {
     const S = UNITS[u.type as UnitType];
     const ok = Number.isInteger(u.id) && !ids.has(u.id) && (u.team === 0 || u.team === 1)
       && Number.isInteger(u.x) && Number.isInteger(u.y) && inBounds(u.x, u.y) && !squares.has(`${u.x},${u.y}`)
-      && MOVE_COST[S.mc][map[u.y][u.x] as Tile] > 0
+      && canStop(u.type, map[u.y][u.x] as Tile)
       && Number.isInteger(u.hp) && u.hp >= 1 && u.hp <= S.health && typeof u.done === 'boolean' && (u.moved === undefined || typeof u.moved === 'boolean');
     if (!ok) return null;
     ids.add(u.id); squares.add(`${u.x},${u.y}`);

@@ -168,6 +168,16 @@ export function roadKey(map: string[], x: number, y: number) {
   return k || 'none';
 }
 
+/**
+ * Draws the deck of the bridge at x,y from its image, over whatever is there: the piece that runs the way the road does.
+ * The image is clear but for the planks, so the water shows either side. Returns false if the image was missing.
+ */
+export function drawBridgeDeck(g: CanvasRenderingContext2D, map: string[], x: number, y: number, T: number, pal: Palette) {
+  const im = imgs.get(`${pal}/${isRoad(map[y][x - 1] ?? '') || isRoad(map[y][x + 1] ?? '') ? 'tiles/bridge_deck_ew' : 'tiles/bridge_deck_ns'}`);
+  if (im) g.drawImage(im, x * T, y * T, T, T);
+  return !!im;
+}
+
 /** Draws one terrain tile from images, in the colours of palette `pal`. Returns false if an image was missing. */
 export function drawTerrainTile(g: CanvasRenderingContext2D, map: string[], x: number, y: number, T: number, pal: Palette) {
   const t = map[y][x], X = x * T, Y = y * T, v = (x * 7 + y * 13) % 4;
@@ -181,7 +191,7 @@ export function drawTerrainTile(g: CanvasRenderingContext2D, map: string[], x: n
       const d = map[y + dy]?.[x + dx], a = map[y]?.[x + dx], b = map[y + dy]?.[x];
       if (d !== undefined && !isWater(d) && (a === undefined || isWater(a)) && (b === undefined || isWater(b))) put(`tiles/shore/corner_${c}`);
     }
-    if (t === 'b') ok = put(isRoad(map[y][x - 1] ?? '') || isRoad(map[y][x + 1] ?? '') ? 'tiles/bridge_deck_ew' : 'tiles/bridge_deck_ns') && ok;
+    if (t === 'b') ok = drawBridgeDeck(g, map, x, y, T, pal) && ok;
     return ok;
   }
   if (t === '=') return put(`tiles/road/road_${roadKey(map, x, y)}`);

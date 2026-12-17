@@ -2,7 +2,7 @@ import { MAP_H, MAP_W, type Palette } from '../data/levels';
 import { DIRS, inBounds } from '../engine/battle';
 import { PALETTES, TILE as T, type Colors } from './palette';
 import { circle, ellipse, hash, roundRect, triangle, type Ctx } from './shapes';
-import { drawTerrainTile } from './sprites';
+import { drawBridgeDeck, drawTerrainTile } from './sprites';
 
 const isWater = (t: string) => t === '~' || t === 'b';
 const isRoad = (t: string) => t === '=' || t === 'b';
@@ -72,15 +72,7 @@ export function paintTerrain(g: Ctx, map: string[], pal: Palette): boolean {
   }
 
   // bridges
-  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
-    if (ter(x, y) !== 'b') continue;
-    const horizontal = (inBounds(x - 1, y) && isRoad(ter(x - 1, y))) || (inBounds(x + 1, y) && isRoad(ter(x + 1, y)));
-    g.save(); g.translate(x * T + T / 2, y * T + T / 2); if (!horizontal) g.rotate(Math.PI / 2);
-    roundRect(g, -T / 2, -15, T, 30, 2, '#6b4423');
-    for (let i = 0; i < 8; i++) roundRect(g, -T / 2 + i * 6 + 1, -13, 4.5, 26, 1, i % 2 ? '#a06a3a' : '#93602f');
-    g.fillStyle = '#4a2e16'; g.fillRect(-T / 2, -17, T, 3); g.fillRect(-T / 2, 14, T, 3);
-    g.restore();
-  }
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (ter(x, y) === 'b') drawDeck(g, map, x, y);
 
   // forests and mountains
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
@@ -103,6 +95,27 @@ export function paintTerrain(g: Ctx, map: string[], pal: Palette): boolean {
 
   gridLines(g);
   return false;
+}
+
+/** The drawn deck of the bridge at x,y, running the way the road does. */
+function drawDeck(g: Ctx, map: string[], x: number, y: number) {
+  const horizontal = (inBounds(x - 1, y) && isRoad(map[y][x - 1])) || (inBounds(x + 1, y) && isRoad(map[y][x + 1]));
+  g.save(); g.translate(x * T + T / 2, y * T + T / 2); if (!horizontal) g.rotate(Math.PI / 2);
+  roundRect(g, -T / 2, -15, T, 30, 2, '#6b4423');
+  for (let i = 0; i < 8; i++) roundRect(g, -T / 2 + i * 6 + 1, -13, 4.5, 26, 1, i % 2 ? '#a06a3a' : '#93602f');
+  g.fillStyle = '#4a2e16'; g.fillRect(-T / 2, -17, T, 3); g.fillRect(-T / 2, 14, T, 3);
+  g.restore();
+}
+
+/**
+ * Paints the bridge decks alone into `g`, clear everywhere else, the same way paintTerrain did (`images`: it used the
+ * image tiles). Drawn back over a boat passing under a bridge, so the boat goes under the deck.
+ */
+export function paintBridgeDecks(g: Ctx, map: string[], pal: Palette, images: boolean) {
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    if (map[y][x] !== 'b') continue;
+    if (images) drawBridgeDeck(g, map, x, y, T, pal); else drawDeck(g, map, x, y);
+  }
 }
 
 function gridLines(g: Ctx) {

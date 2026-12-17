@@ -1,6 +1,6 @@
 # Ridgeline Command
 
-A turn-based army tactics game for the browser, written in TypeScript. Two kinds of battle: ten **skirmish** battles, even fights against the computer or a friend on the same screen, and seven **campaign** missions, where you attack the computer's defences (see Campaign).
+A turn-based army tactics game for the browser, written in TypeScript. Two kinds of battle: ten **skirmish** battles, even fights against the computer or a friend on the same screen, and ten **campaign** missions, where you attack the computer's defences (see Campaign).
 
 ## Getting started in VS Code
 
@@ -93,7 +93,9 @@ Each side owns one rig near its base, and two more belong to nobody (on Coral co
 
 ## Boats
 
-Three boats sail on open water (`~`) only: `mc: 'sea'` in `src/data/rules.ts`, which can't enter land or bridges (a land unit may be standing on a bridge). They move 6 squares a turn, the missile boat 5.
+Three boats sail on open water (`~`) and under bridges (`b`): `mc: 'sea'` in `src/data/rules.ts`, which can't enter land. They move 6 squares a turn, the missile boat 5.
+
+Every kind of boat passes under a bridge but cannot stop there (`canStop` in `src/engine/battle.ts`): a square holds one unit, and a bridge's belongs to the land units crossing it, so a boat parked under one would block the road. A unit standing on the bridge, even an enemy, does not stop a boat sailing beneath it. On the board the boat slides under the deck: the decks are also painted on a canvas of their own, and drawn back over any boat on a bridge square. Boats used to be stopped by bridges; letting them through changed only Delta landing among the older levels (Moderate 8 to 9 of 9, Easy 9 and Hard 1 unchanged), so it stayed as it was.
 
 | Boat | Health | Cost | What it does |
 |---|---|---|---|
@@ -125,7 +127,7 @@ Balance, from `npm run sim` (player-side wins on Hard, out of 9). With identical
 
 ## More vehicles
 
-Every battle and mission has more vehicles than it started with. In each skirmish battle, and in River line and Delta landing, each side got one more battle tank, scout car and rocket artillery; on Open ocean, where only boats and aircraft can go, one more gunboat, missile boat and flak boat. They come last in each level's `units`, under a comment. Missions 3 to 7 were made with plenty of vehicles, and Ember got a few more in four of them so the campaign gets harder towards the end. A test checks that every army starts with at least seven vehicles: tanks, scout cars, rocket artillery and boats.
+Every battle and mission has more vehicles than it started with. In each skirmish battle, and in River line and Delta landing, each side got one more battle tank, scout car and rocket artillery; on Open ocean, where only boats and aircraft can go, one more gunboat, missile boat and flak boat. They come last in each level's `units`, under a comment. Missions 3 to 10 were made with plenty of vehicles, and Ember got a few more in four of missions 3 to 7 so the campaign gets harder towards the end. A test checks that every army starts with at least seven vehicles: tanks, scout cars, rocket artillery and boats.
 
 Each side's new units stand near its base, on matching squares where the map allows. The extra units moved the balance of six battles too far, so on those Ember's new units were placed with `npm run sim` to bring the Hard results back within one of each battle's target. The computer moves its units in the order they are listed, so even reordering `units` changes what the simulator reports.
 
@@ -176,23 +178,33 @@ Campaign missions are played against the computer only, and you attack. Pick **C
 | 4 | **Deep forest** (pine) | Forest nearly everywhere, which slows vehicles to a crawl, and a lake in the middle. From your corner in the south-west, one road runs round each side of the lake to Ember's headquarters in a clearing in the north-east. A tank and rocket artillery hold each road, and Ember's infantry hides in the trees between them. 15 units against 22. |
 | 5 | **Snow pass** (snow) | Three valleys between two ridges of mountains, joined at alternate ends, so the road zig-zags from your corner in the south-west to Ember's headquarters at the top right. Ember holds every bend and has lookouts up on the ridges; your infantry can climb a ridge to get round a bend. 15 units against 24. |
 | 6 | **Cape harbour** (grass) | Ember's headquarters is at the tip of a long cape running north into the sea, with guns along the cape road, a harbour factory and boats. You start on the mainland in the south-west with boats in the bay, and your factory on the bay builds more. 18 units against 20. |
-| 7 | **Ember capital** (snow) | The last mission. Ember's capital fills the north-east corner behind a moat, with one bridge on the west road and one on the south road, two factories, and the most units of any mission. Pickets hold the west road and the crossroads south of the city. 16 units against 27. |
+| 7 | **Ember capital** (snow) | Ember's capital fills the north-east corner behind a moat, with one bridge on the west road and one on the south road, two factories, and the most units of any mission. Pickets hold the west road and the crossroads south of the city. 16 units against 27. |
+| 8 | **Ember fleet** (grass) | The sea mission. Open sea with five small islands and a few rocks; Ember's headquarters and factory are on the north-east island, and its fleet is in four groups: round its island, round the middle island, in the eastern lane and by the north-western island. You start round your island base in the south-west. Both sides build boats and aircraft only (`buildable`), and nobody has infantry, so you win only by sinking or shooting down everything Ember has. Its rigs are all at sea but Ember's, which is too. 11 units against 17. |
+| 9 | **Island chain** (pine) | Nine islands in three rows of three, joined by ten bridges over two-square channels that run the whole map, so boats sail under the bridges anywhere. You start on the south-west island with boats in the channels next to it; Ember holds the other eight, with a group on every island that has a crossing and its headquarters on the north-east one, which two bridges reach. 17 units against 28. |
+| 10 | **Oil fields** (sand) | A desert oil field cut into four by a grid of roads, with mesas and an oasis. Ember owns three of the eight pumpjacks at the start, so it earns $140 a round to your $80 and builds faster until you take them; four belong to nobody. A picket holds the west road and groups hold each field and the crossroads in the middle; Ember's headquarters is in the north-east corner. 15 units against 21. |
 
-River line and Delta landing take their layout idea (a corner to attack from, a river or islands with bridges, a defender spread over the rest) from screenshots of another game; missions 3 to 7 are this game's own, and so is all the art.
+River line and Delta landing take their layout idea (a corner to attack from, a river or islands with bridges, a defender spread over the rest) from screenshots of another game; missions 3 to 10 are this game's own, and so is all the art.
 
 Each defending group stands at a choke point it can hold: a gate, a bridge, a bend in the road, the neck of the cape. In a mission's `units`, Ember's groups are listed under comments, and any it got later (see More vehicles) come last.
+
+Missions 8 and 9 came out too easy at first: on Hard the attacker won Ember fleet 9 of 9 and Island chain 5 of 9, while missions 1 to 7 are 0 to 2. Ember fleet got two more missile boats and a gunboat round the middle island, and Island chain a battle tank more on the west and south islands, picked with `npm run sim`. They come last in the missions' `units`, where a unit's place changes how the computer plays.
+
+Ember fleet has no infantry, so its headquarters cannot be captured. The test that infantry from your factory can walk to Ember's headquarters skips a mission whose factories build none, and checks instead that neither side starts with any.
 
 Balance, from `npm run sim` (the attacker's wins out of 9, computer vs computer):
 
 | Mission | Easy | Moderate | Hard |
 |---|---|---|---|
 | River line | 9 | 9 | 0 |
-| Delta landing | 9 | 8 | 1 |
+| Delta landing | 9 | 9 | 1 |
 | Mesa fort | 9 | 9 | 1 |
 | Deep forest | 9 | 9 | 0 |
 | Snow pass | 9 | 9 | 2 |
 | Cape harbour | 9 | 9 | 1 |
 | Ember capital | 9 | 9 | 0 |
+| Ember fleet | 9 | 8 | 1 |
+| Island chain | 9 | 8 | 2 |
+| Oil fields | 9 | 9 | 2 |
 
 Most Hard games the attacker does not win end level at the 40-round limit rather than in defeat. The computer is a poor attacker against dug-in defenders, since it sends units in a few at a time, so a person who masses their army and uses rocket artillery's range does much better. Hard is meant to be hard.
 

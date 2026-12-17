@@ -37,8 +37,8 @@ export const MOVE_COST: Record<MoveClass, Record<Tile, number>> = {
   wheel: { '=': 2, b: 2, '.': 4, f: 6, M: 0, '~': 0 },
   tread: { '=': 2, b: 2, '.': 4, f: 5, M: 0, '~': 0 },
   air: { '=': 2, b: 2, '.': 2, f: 2, M: 2, '~': 2 },
-  // boats: open water only, not under bridges (a land unit may be standing on one)
-  sea: { '=': 0, b: 0, '.': 0, f: 0, M: 0, '~': 2 },
+  // boats: open water, and under bridges, where they pass but cannot stop (see canStop in engine/battle.ts)
+  sea: { '=': 0, b: 2, '.': 0, f: 0, M: 0, '~': 2 },
 };
 
 export const UNITS: Record<UnitType, UnitStats> = {

@@ -8,7 +8,7 @@
 // postOf), fights what it can reach from there, and goes back to its post when no enemy is near.
 import { DAMAGE, MOVE_COST, UNITS, UNIT_ORDER, type UnitType } from '../data/rules';
 import { MAP_H, MAP_W } from '../data/levels';
-import { Battle, DIRS, canCapture, canHit, canTakeRig, distance, inBounds, isAir, isRanged, key, repairCost, type Building, type Factory, type Reach, type Unit } from './battle';
+import { Battle, DIRS, canCapture, canHit, canStop, canTakeRig, distance, inBounds, isAir, isRanged, key, repairCost, type Building, type Factory, type Reach, type Unit } from './battle';
 
 /** Where a unit of the side whose turn it is can go: Battle.reachable, worked out once per decision. */
 type ReachOf = (u: Unit) => Reach;
@@ -172,7 +172,8 @@ export function approachField(b: Battle, u: Unit): number[] | null {
   const best = Math.max(...foes.map(e => DAMAGE[u.type][e.type]));
   foes = foes.filter(e => DAMAGE[u.type][e.type] >= best / 2);
   const queue: [number, number, number][] = [];
-  const seed = (x: number, y: number) => { if (inBounds(x, y) && MOVE_COST[mc][b.tile(x, y)] && dist[key(x, y)]) { dist[key(x, y)] = 0; queue.push([0, x, y]) } }; // each tile once
+  // each tile once, and only where it can stop: not under a bridge for a boat, which only passes there
+  const seed = (x: number, y: number) => { if (inBounds(x, y) && canStop(u.type, b.tile(x, y)) && dist[key(x, y)]) { dist[key(x, y)] = 0; queue.push([0, x, y]) } };
   const [near, far] = UNITS[u.type].range;
   for (const e of foes) {
     if (!isRanged(u.type)) { for (const [dx, dy] of DIRS) seed(e.x + dx, e.y + dy); continue }
@@ -262,7 +263,7 @@ export function inReach(b: Battle, type: UnitType, e: Unit) {
   if (mc === 'air' || isAir(e.type)) return true;
   for (let dy = -far; dy <= far; dy++) for (let dx = -far; dx <= far; dx++) {
     const d = Math.abs(dx) + Math.abs(dy);
-    if (d >= near && d <= far && inBounds(e.x + dx, e.y + dy) && MOVE_COST[mc][b.tile(e.x + dx, e.y + dy)]) return true;
+    if (d >= near && d <= far && inBounds(e.x + dx, e.y + dy) && canStop(type, b.tile(e.x + dx, e.y + dy))) return true;
   }
   return false;
 }

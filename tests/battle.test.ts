@@ -492,16 +492,30 @@ describe('rocket artillery', () => {
 describe('boats', () => {
   const sea = '~'.repeat(MAP_W);
 
-  it('sail 6 squares on water, but never onto land or under a bridge', () => {
-    const b = new Battle(level([sea, open, '~~~b~~~~'], [['gunboat', 0, 0, 0], ['gunboat', 0, 2, 0]]));
+  it('sail 6 squares on water, but never onto land', () => {
+    const b = new Battle(level([sea, open], [['gunboat', 0, 0, 0]]));
     const r = b.reachable(b.units[0]);
     expect(r.has(key(6, 0))).toBe(true);
     expect(r.has(key(7, 0))).toBe(false);
     expect(r.has(key(0, 1))).toBe(false);
-    const behindBridge = b.reachable(b.units[1]);
-    expect(behindBridge.has(key(2, 2))).toBe(true);
-    expect(behindBridge.has(key(3, 2))).toBe(false);
-    expect(behindBridge.has(key(4, 2))).toBe(false);
+  });
+
+  it('sail under a bridge, every kind of boat, but cannot stop there', () => {
+    for (const type of ['gunboat', 'missileboat', 'flakboat'] as const) {
+      const b = new Battle(level(['~~~b~~~~'], [[type, 0, 0, 0]]));
+      const boat = b.units[0], r = b.reachable(boat);
+      expect(r.get(key(3, 0))?.canEnd, type).toBe(false); // under the bridge
+      expect(r.get(key(4, 0))?.canEnd, type).toBe(true); // out the other side
+      expect(() => b.move(boat, 3, 0, r)).toThrow();
+      expect(b.move(boat, 5, 0, r)).toEqual([[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0]]);
+    }
+  });
+
+  it('pass under a unit standing on the bridge, even an enemy, though an enemy boat on open water blocks them', () => {
+    const bridge = new Battle(level(['~~~b~~~~'], [['gunboat', 0, 0, 0], ['tank', 3, 0, 1]]));
+    expect(bridge.reachable(bridge.units[0]).get(key(4, 0))?.canEnd).toBe(true); // under the tank and out
+    const water = new Battle(level(['~~~~~~~~'], [['gunboat', 0, 0, 0], ['flakboat', 3, 0, 1]]));
+    expect(water.reachable(water.units[0]).has(key(4, 0))).toBe(false);
   });
 
   it('land units cannot go out to sea', () => {
