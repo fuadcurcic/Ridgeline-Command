@@ -52,6 +52,9 @@ export function drawUnit(g: Ctx, type: UnitType, x: number, y: number, team: Tea
       roundRect(g, -9, -11, 14, 9, 3, k.dark); g.fillStyle = '#1c1c1c'; g.fillRect(4, -9, 14, 2.5);
       g.fillStyle = k.light; g.fillRect(8, -1, 6, 3);
       break;
+    case 'heavytank': // drawn only if its picture failed to load: a battle tank, drawn bigger and with a longer gun
+      g.scale(1.15, 1.15); g.fillStyle = '#1f1f1f'; g.fillRect(18, -9.5, 7, 4.5);
+    // falls through
     case 'tank':
       ellipse(g, 0, 16, 21, 4, '#0003');
       roundRect(g, -19, 4, 38, 11, 5.5, '#2d2d2d');

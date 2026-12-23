@@ -354,6 +354,45 @@ def unit_tank(t):
     return svg(s, team_defs(t))
 
 
+def unit_heavytank(t):
+    """Heavy tank: bulkier than the battle tank. Taller tracks with five road wheels behind armour skirts, a slab-sided
+    hull, a big boxy turret with bolted plates, and a long thick gun with a muzzle brake."""
+    c = TEAMS[t]
+    s = shadow(32, 57, 30, 5)
+    # tracks: taller and longer than the battle tank's
+    s += f'<rect x="2" y="38" width="58" height="18" rx="9" fill="#34332f" {O}/>'
+    for x in range(8, 58, 5):
+        s += f'<line x1="{x}" y1="39" x2="{x}" y2="55" stroke="#4c4b45" stroke-width="1.5"/>'
+    for x in (10, 20, 30, 40, 50):
+        s += f'<circle cx="{x+1}" cy="48.5" r="4.6" fill="#7b7a70" {O2}/><circle cx="{x+1}" cy="48.5" r="1.6" fill="#3b3a35"/>'
+    # armour skirt over the top of the tracks
+    s += f'<path d="M3 37H59L57 45H5Z" fill="{c["dark"]}" {O}/>'
+    for x in (9, 19, 29, 39, 49):
+        s += f'<circle cx="{x+1}" cy="41" r="1" fill="{c["glow"]}" opacity=".7"/>'
+    # hull: a slab-sided box, wider and taller than the battle tank's
+    s += f'<path d="M3 37L8 25H54L61 37Z" fill="url(#tm)" {O}/>'
+    s += f'<path d="M9 27H53" stroke="{c["glow"]}" stroke-width="1.5" opacity=".6" stroke-linecap="round"/>'
+    # twin exhausts at the back
+    s += f'<rect x="4" y="21" width="4" height="7" rx="1" fill="#3b3b37" {O2}/><rect x="9" y="22" width="4" height="6" rx="1" fill="#3b3b37" {O2}/>'
+    # long thick gun with a muzzle brake
+    s += f'<rect x="40" y="15" width="19" height="7" rx="1.5" fill="#3b3b37" {O}/>'
+    s += f'<rect x="56" y="13" width="7" height="11" rx="1.5" fill="#2b2b28" {O2}/>'
+    s += f'<path d="M59.5 13V24" stroke="#4c4b45" stroke-width="1.2"/>'
+    s += f'<rect x="38" y="14" width="6" height="9" rx="1" fill="{c["dark"]}" {O2}/>'
+    # big boxy turret with bolted plates
+    s += f'<path d="M13 26L15 12Q16 9 20 9H38Q42 9 43 12L45 26Z" fill="url(#tr)" {O}/>'
+    s += f'<path d="M17 25L18.5 14H40" stroke="{c["dark"]}" stroke-width="1.2" fill="none" opacity=".7"/>'
+    for x, y in ((17, 22), (41, 22), (20, 12), (38, 12)):
+        s += f'<circle cx="{x}" cy="{y}" r="1.1" fill="{c["dark"]}"/>'
+    s += f'<path d="M20 19q3 -6 10 -7" stroke="{c["glow"]}" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/>'
+    # commander's hatch and a stubby machine gun on top
+    s += f'<rect x="23" y="5.5" width="10" height="4.5" rx="2" fill="{c["dark"]}" {O2}/>'
+    s += f'<path d="M31 7H39" stroke="#2b2b28" stroke-width="1.8" stroke-linecap="round"/>'
+    # team badge
+    s += f'<circle cx="14" cy="31.5" r="3.2" fill="{c["glow"]}" {O2}/><circle cx="14" cy="31.5" r="1.3" fill="{c["main"]}"/>'
+    return svg(s, team_defs(t))
+
+
 def unit_car(t):
     c = TEAMS[t]
     s = shadow(32, 55, 26, 4.5)
@@ -665,6 +704,7 @@ def main():
         save('units', f'rocket_{t}', unit_bazooka(t))
         save('units', f'car_{t}', unit_car(t))
         save('units', f'tank_{t}', unit_tank(t))
+        save('units', f'heavytank_{t}', unit_heavytank(t))
         save('units', f'artillery_{t}', unit_artillery(t))
         save('units', f'fighter_{t}', unit_fighter(t))
         save('units', f'bomber_{t}', unit_bomber(t))

@@ -2,7 +2,7 @@
 
 export type Tile = '.' | '=' | 'b' | 'f' | 'M' | '~';
 export type MoveClass = 'foot' | 'wheel' | 'tread' | 'air' | 'sea';
-export type UnitType = 'rifle' | 'rocket' | 'car' | 'tank' | 'artillery' | 'fighter' | 'bomber' | 'gunboat' | 'missileboat' | 'flakboat';
+export type UnitType = 'rifle' | 'rocket' | 'car' | 'tank' | 'heavytank' | 'artillery' | 'fighter' | 'bomber' | 'gunboat' | 'missileboat' | 'flakboat';
 export type Team = 0 | 1;
 
 export interface TerrainInfo { name: string }
@@ -46,6 +46,7 @@ export const UNITS: Record<UnitType, UnitStats> = {
   rocket: { name: 'Rocket team', health: 40, mp: 7, mc: 'foot', blurb: 'Anti-tank rockets: hits vehicles and boats harder than infantry. Fragile: rifle squads and scout cars hit it hard, and it cannot hit aircraft.', value: 1.1, cost: 75, range: [1, 1] },
   car: { name: 'Scout car', health: 60, mp: 12, mc: 'wheel', blurb: 'Fast. Its guns cut down infantry, and hit aircraft harder than aircraft hit it.', value: 1.4, cost: 100, range: [1, 1] },
   tank: { name: 'Battle tank', health: 100, mp: 10, mc: 'tread', blurb: 'Heavy armour and a big gun. Cannot hit aircraft.', value: 2, cost: 200, range: [1, 1] },
+  heavytank: { name: 'Heavy tank', health: 150, mp: 8, mc: 'tread', blurb: 'Thicker armour and a bigger gun than the battle tank, but slower and dearer. Shrugs off rifles and scout cars; rocket teams and rocket artillery hit it hard. Cannot hit aircraft.', value: 3, cost: 350, range: [1, 1] },
   artillery: { name: 'Rocket artillery', health: 40, mp: 8, mc: 'wheel', blurb: 'Fires 2 to 6 squares away, but not in a turn it moves. Tanks, scout cars and aircraft destroy it in one hit.', value: 1.8, cost: 200, range: [2, 6] },
   fighter: { name: 'Fighter', health: 70, mp: 16, mc: 'air', blurb: 'Air-to-air cannon. Deadly to aircraft, weak against ground units.', value: 1.8, cost: 150, range: [1, 1] },
   bomber: { name: 'Bomber', health: 80, mp: 12, mc: 'air', blurb: 'Bombs hit anything on the ground or at sea, not in the air. Keep it away from scout cars and flak boats.', value: 2, cost: 250, range: [1, 1] },
@@ -54,7 +55,7 @@ export const UNITS: Record<UnitType, UnitStats> = {
   flakboat: { name: 'Flak boat', health: 70, mp: 12, mc: 'sea', blurb: 'Anti-aircraft guns: two hits bring down any aircraft. Weak against everything else.', value: 1.5, cost: 150, range: [1, 1] },
 };
 
-export const UNIT_ORDER: UnitType[] = ['rifle', 'rocket', 'car', 'tank', 'artillery', 'fighter', 'bomber', 'gunboat', 'missileboat', 'flakboat'];
+export const UNIT_ORDER: UnitType[] = ['rifle', 'rocket', 'car', 'tank', 'heavytank', 'artillery', 'fighter', 'bomber', 'gunboat', 'missileboat', 'flakboat'];
 /** Boats, which sail on water only and are built at a factory by the sea (see Battle.launchSpot). */
 export const BOATS: UnitType[] = UNIT_ORDER.filter(t => UNITS[t].mc === 'sea');
 
@@ -97,16 +98,20 @@ export const REPAIR_SHARE = 0.5;
  * Rocket teams are in turn weak against rifle squads, which hit them harder than any other target (30, not 20), and
  * against scout cars, whose guns hit infantry harder than armour (30 to rifle squads and rocket teams, 20 to tanks and
  * scout cars).
+ * Heavy tanks out-gun battle tanks (45 dealt, 25 taken back) and shrug off rifle squads (10) and scout cars (15), but rocket
+ * teams (35) still hurt them, and rocket artillery and missile boats take half their health (75). They cannot hit aircraft,
+ * and like battle tanks they destroy rocket artillery in one hit.
  */
 export const DAMAGE: Record<UnitType, Record<UnitType, number>> = {
-  rifle: { rifle: 20, rocket: 30, car: 20, tank: 20, artillery: 20, fighter: 5, bomber: 5, gunboat: 10, missileboat: 10, flakboat: 10 },
-  rocket: { rifle: 25, rocket: 25, car: 40, tank: 40, artillery: 30, fighter: 0, bomber: 0, gunboat: 40, missileboat: 40, flakboat: 40 },
-  car: { rifle: 30, rocket: 30, car: 20, tank: 20, artillery: 40, fighter: 40, bomber: 40, gunboat: 20, missileboat: 20, flakboat: 20 },
-  tank: { rifle: 30, rocket: 30, car: 30, tank: 30, artillery: 40, fighter: 0, bomber: 0, gunboat: 30, missileboat: 30, flakboat: 30 },
-  artillery: { rifle: 25, rocket: 20, car: 30, tank: 50, artillery: 20, fighter: 0, bomber: 0, gunboat: 40, missileboat: 25, flakboat: 35 },
-  fighter: { rifle: 10, rocket: 10, car: 10, tank: 10, artillery: 40, fighter: 30, bomber: 30, gunboat: 10, missileboat: 10, flakboat: 10 },
-  bomber: { rifle: 35, rocket: 35, car: 20, tank: 35, artillery: 40, fighter: 0, bomber: 0, gunboat: 40, missileboat: 40, flakboat: 40 },
-  gunboat: { rifle: 30, rocket: 30, car: 30, tank: 25, artillery: 20, fighter: 5, bomber: 5, gunboat: 35, missileboat: 40, flakboat: 35 },
-  missileboat: { rifle: 25, rocket: 20, car: 30, tank: 50, artillery: 20, fighter: 0, bomber: 0, gunboat: 40, missileboat: 25, flakboat: 35 },
-  flakboat: { rifle: 15, rocket: 15, car: 15, tank: 10, artillery: 20, fighter: 55, bomber: 60, gunboat: 15, missileboat: 15, flakboat: 15 },
+  rifle: { rifle: 20, rocket: 30, car: 20, tank: 20, heavytank: 10, artillery: 20, fighter: 5, bomber: 5, gunboat: 10, missileboat: 10, flakboat: 10 },
+  rocket: { rifle: 25, rocket: 25, car: 40, tank: 40, heavytank: 35, artillery: 30, fighter: 0, bomber: 0, gunboat: 40, missileboat: 40, flakboat: 40 },
+  car: { rifle: 30, rocket: 30, car: 20, tank: 20, heavytank: 15, artillery: 40, fighter: 40, bomber: 40, gunboat: 20, missileboat: 20, flakboat: 20 },
+  tank: { rifle: 30, rocket: 30, car: 30, tank: 30, heavytank: 25, artillery: 40, fighter: 0, bomber: 0, gunboat: 30, missileboat: 30, flakboat: 30 },
+  heavytank: { rifle: 35, rocket: 35, car: 40, tank: 45, heavytank: 40, artillery: 40, fighter: 0, bomber: 0, gunboat: 40, missileboat: 40, flakboat: 40 },
+  artillery: { rifle: 25, rocket: 20, car: 30, tank: 50, heavytank: 75, artillery: 20, fighter: 0, bomber: 0, gunboat: 40, missileboat: 25, flakboat: 35 },
+  fighter: { rifle: 10, rocket: 10, car: 10, tank: 10, heavytank: 5, artillery: 40, fighter: 30, bomber: 30, gunboat: 10, missileboat: 10, flakboat: 10 },
+  bomber: { rifle: 35, rocket: 35, car: 20, tank: 35, heavytank: 30, artillery: 40, fighter: 0, bomber: 0, gunboat: 40, missileboat: 40, flakboat: 40 },
+  gunboat: { rifle: 30, rocket: 30, car: 30, tank: 25, heavytank: 20, artillery: 20, fighter: 5, bomber: 5, gunboat: 35, missileboat: 40, flakboat: 35 },
+  missileboat: { rifle: 25, rocket: 20, car: 30, tank: 50, heavytank: 75, artillery: 20, fighter: 0, bomber: 0, gunboat: 40, missileboat: 25, flakboat: 35 },
+  flakboat: { rifle: 15, rocket: 15, car: 15, tank: 10, heavytank: 5, artillery: 20, fighter: 55, bomber: 60, gunboat: 15, missileboat: 15, flakboat: 15 },
 };
