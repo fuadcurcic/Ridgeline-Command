@@ -10,6 +10,29 @@ function level(rows: string[], units: [UnitType, number, number, Team][], buildi
   return { name: 'test', palette: 'grass', brief: '', map, units, buildings };
 }
 
+describe('heavy tank', () => {
+  it('has more health, costs more and moves less than a battle tank', () => {
+    expect(UNITS.heavytank.health).toBeGreaterThan(UNITS.tank.health);
+    expect(UNITS.heavytank.cost).toBeGreaterThan(UNITS.tank.cost);
+    expect(UNITS.heavytank.mp).toBeLessThan(UNITS.tank.mp);
+  });
+
+  it('out-guns a battle tank both ways, and cannot hit aircraft', () => {
+    expect(DAMAGE.heavytank.tank).toBeGreaterThan(DAMAGE.tank.tank);
+    expect(DAMAGE.tank.heavytank).toBeLessThan(DAMAGE.tank.tank);
+    for (const t of UNIT_ORDER.filter(isAir)) expect(DAMAGE.heavytank[t], t).toBe(0);
+  });
+
+  it('wins a tank duel it starts: 45 dealt, 25 back', () => {
+    const b = new Battle(level([open], [['heavytank', 0, 0, 0], ['tank', 1, 0, 1]]));
+    const [heavy, tank] = b.units;
+    const res = b.attack(heavy, tank);
+    expect(res.dealt).toBe(DAMAGE.heavytank.tank);
+    expect(res.back).toBe(DAMAGE.tank.heavytank);
+    expect(heavy.hp).toBe(UNITS.heavytank.health - DAMAGE.tank.heavytank);
+  });
+});
+
 describe('movement', () => {
   it('infantry crosses 3 field tiles and 4 road tiles', () => {
     const b = new Battle(level([open, road], [['rifle', 0, 0, 0], ['rifle', 0, 1, 1]]));
@@ -26,6 +49,14 @@ describe('movement', () => {
     expect(b.reachable(onRoad).has(key(6, 0))).toBe(false);
     const fieldOnly = [...b.reachable(onField).values()].filter(s => s.y === 1).map(s => s.x);
     expect(Math.max(...fieldOnly)).toBe(2);
+  });
+
+  it('heavy tanks are slower than battle tanks: 4 on road, 2 on field, 1 in forest', () => {
+    const b = new Battle(level([road, open, 'f'.repeat(MAP_W)], [['heavytank', 0, 0, 0], ['heavytank', 0, 1, 0], ['heavytank', 0, 2, 0]]));
+    const furthest = (u: number, y: number) => Math.max(...[...b.reachable(b.units[u]).values()].filter(s => s.y === y).map(s => s.x));
+    expect(furthest(0, 0)).toBe(4);
+    expect(furthest(1, 1)).toBe(2);
+    expect(furthest(2, 2)).toBe(1);
   });
 
   it('vehicles cannot enter mountains, aircraft fly over them', () => {
@@ -471,7 +502,7 @@ describe('rocket artillery', () => {
   });
 
   it('tanks, scout cars and aircraft destroy it in one hit, rocket teams take 30 off it, everything else half its health', () => {
-    const oneHit: UnitType[] = ['tank', 'car', 'fighter', 'bomber'];
+    const oneHit: UnitType[] = ['tank', 'heavytank', 'car', 'fighter', 'bomber'];
     for (const t of UNIT_ORDER) expect(DAMAGE[t].artillery, t).toBe(t === 'rocket' ? 30 : UNITS.artillery.health / (oneHit.includes(t) ? 1 : 2));
   });
 

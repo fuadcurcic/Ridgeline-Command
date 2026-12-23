@@ -150,6 +150,12 @@ export const MOVE: Record<UnitType, MoveVoice> = {
     noise(ac, to, t, d, { filter: 'lowpass', f: 240, gain: 0.35, ...hum });
     for (let k = 0; k * 0.075 < d - 0.15; k++) noise(ac, to, t + k * 0.075, 0.035, { filter: 'bandpass', f: 1500 + Math.random() * 700, q: 6, gain: 0.25 });
   },
+  heavytank: (ac, to, t, secs) => { // a deeper, slower diesel than the battle tank, with heavier track clanks
+    const d = secs + 0.35, hum = { attack: 0.1, release: 0.3 };
+    tone(ac, to, t, d, { wave: 'sawtooth', f: 32, f1: 38, lowpass: 240, gain: 0.34, wobble: { rate: 8, depth: 0.35 }, ...hum });
+    noise(ac, to, t, d, { filter: 'lowpass', f: 190, gain: 0.4, ...hum });
+    for (let k = 0; k * 0.1 < d - 0.15; k++) noise(ac, to, t + k * 0.1, 0.045, { filter: 'bandpass', f: 1100 + Math.random() * 500, q: 5, gain: 0.3 });
+  },
   artillery: (ac, to, t, secs) => { // a heavy truck: lower and slower than the scout car
     const d = secs + 0.25, hum = { attack: 0.06, release: 0.2 };
     tone(ac, to, t, d, { wave: 'sawtooth', f: 52, f1: 70, lowpass: 520, gain: 0.2, ...hum });
@@ -190,6 +196,11 @@ export const FIRE: Record<UnitType, FireVoice> = {
     tone(ac, to, t, 0.55, { wave: 'sine', f: 120, f1: 32, gain: 0.9 });
     noise(ac, to, t, 0.8, { filter: 'lowpass', f: 2600, f1: 200, gain: 0.9 });
     blast(ac, to, t + 0.12, 0.4, 0.4);
+  },
+  heavytank: (ac, to, t) => { // a bigger main gun: lower boom, longer rumble
+    tone(ac, to, t, 0.75, { wave: 'sine', f: 95, f1: 24, gain: 1 });
+    noise(ac, to, t, 1.05, { filter: 'lowpass', f: 2200, f1: 150, gain: 1 });
+    blast(ac, to, t + 0.12, 0.55, 0.55);
   },
   artillery: salvo,
   fighter: (ac, to, t) => { // rapid cannon: brrrt

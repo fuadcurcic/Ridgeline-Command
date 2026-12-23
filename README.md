@@ -66,7 +66,7 @@ Each side has a headquarters (a building with a star, flying its colour). Any un
 
 ## Funds and factories
 
-Each side starts a battle with `STARTING_FUNDS` ($50) and gets `INCOME` ($50) at the start of each of its turns from round 2 on, so after every round, plus `OIL_INCOME` ($30) for each oil rig it owns (see Oil rigs). Both are in `src/data/rules.ts`, and so is each unit's `cost`: rifle squad $50, rocket team $75, scout car $100, fighter $150, flak boat $150, gunboat $175, battle tank $200, rocket artillery $200, missile boat $225, bomber $250. Each side has a factory next to its headquarters, and from chapter 6 on a second one further out (see Chapters 6 to 10). Click one of yours on your turn to buy a unit: it appears on the factory and can move from your next turn. A factory with water right next to it builds boats as well, which go on that water (see Boats). A factory builds nothing while a unit (either side's) stands on it, so each factory makes at most one unit a turn. Factories cannot be captured. Your turn does not end by itself while you can still afford a unit.
+Each side starts a battle with `STARTING_FUNDS` ($50) and gets `INCOME` ($50) at the start of each of its turns from round 2 on, so after every round, plus `OIL_INCOME` ($30) for each oil rig it owns (see Oil rigs). Both are in `src/data/rules.ts`, and so is each unit's `cost`: rifle squad $50, rocket team $75, scout car $100, fighter $150, flak boat $150, gunboat $175, battle tank $200, rocket artillery $200, missile boat $225, bomber $250, heavy tank $350. Each side has a factory next to its headquarters, and from chapter 6 on a second one further out (see Chapters 6 to 10). Click one of yours on your turn to buy a unit: it appears on the factory and can move from your next turn. A factory with water right next to it builds boats as well, which go on that water (see Boats). A factory builds nothing while a unit (either side's) stands on it, so each factory makes at most one unit a turn. Factories cannot be captured. Your turn does not end by itself while you can still afford a unit.
 
 The computer buys at the end of its turn, at each of its factories in turn (`chooseBuild` in `src/engine/ai.ts`). It shops for the best value for money against your army as it stands, so it buys anti-air against aircraft, and it saves up for that unit unless it has fewer units than you; then it buys the best it can afford straight away.
 
@@ -110,6 +110,20 @@ A factory builds boats only if it has water on a side (up, down or across, not c
 The boat pictures were added with `unit_gunboat`, `unit_missileboat` and `unit_flakboat` in `tools/art/gen.py`. On the map, boats bob on the swell.
 
 **Coral coast** (chapter 5) is the sea battle: open sea with a few islands across the top, and a shore along the bottom with a road between the two headquarters and an inlet that boats can sail down to shell it. Both factories stand on the shore. The two halves are mirror images and both armies have every kind of boat, but Ember also has a second bomber. Without it the side that moves first won 6 of 9 computer-vs-computer games on Hard; with it, 4 of 9 (an extra gunboat or missile boat instead made it 2 of 9). After the damage changes (see Damage rules) the second bomber starts at 18,14, which keeps it at 4 of 9.
+
+## Heavy tank
+
+A bigger, slower and dearer battle tank, built at any factory that builds land units.
+
+| | Battle tank | Heavy tank |
+| --- | --- | --- |
+| Health | 100 | 150 |
+| Cost | $200 | $350 |
+| Move points | 10: 5 on road, 2 on field, 2 in forest | 8: 4 on road, 2 on field, 1 in forest |
+| Deals to a battle tank | 30 | 45 |
+| Takes from a battle tank | 30 | 25 |
+
+It shrugs off rifle squads (10) and scout cars (15), and wins a duel with a battle tank whoever fires first. It is still a target for rocket teams (35), and rocket artillery and missile boats take half its health (75), as they do to every ground unit. Like the battle tank it destroys rocket artillery in one hit and cannot hit aircraft. Its numbers are `heavytank` in `UNITS` and `DAMAGE` in `src/data/rules.ts`. The picture is `unit_heavytank` in `tools/art/gen.py`: taller tracks with five road wheels behind armour skirts, a boxy bolted turret and a long gun with a muzzle brake. It has its own deeper engine and gun sounds. No level starts with one: you buy them.
 
 ## Chapters 6 to 10
 
