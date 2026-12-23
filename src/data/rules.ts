@@ -72,7 +72,7 @@ export const DIFFICULTY_ORDER: Difficulty[] = ['easy', 'moderate', 'hard'];
 export const CAPTURE_TURNS = 3;
 
 /** Funds each side has when a battle starts. */
-export const STARTING_FUNDS = 0;
+export const STARTING_FUNDS = 50;
 /** Funds each side gets after every round: at the start of each of its turns from round 2 on. Spent at its factory (see UNITS cost). */
 export const INCOME = 50;
 /** Funds each oil rig earns its owner after every round, paid with INCOME. */
